@@ -314,60 +314,7 @@ export function isDevAdmin(user) {
 }
 
 export async function isDevWithQuestions(user) {
-  if (!user) return false;
-
-  // First, ask the security questions
-  const questionsCorrect = await checkDevQuestions();
-  if (!questionsCorrect) return false;
-
-  // If questions correct, check email
   return isDevAdmin(user);
-}
-
-async function checkDevQuestions() {
-  return new Promise((resolve) => {
-    const modal = document.getElementById("devQuestionsModal");
-    const submitBtn = document.getElementById("submitDevQuestionsBtn");
-    const cancelBtn = document.getElementById("closeDevQuestionsBtn");
-    const q1Input = document.getElementById("devQ1");
-    const q2Input = document.getElementById("devQ2");
-    const q3Input = document.getElementById("devQ3");
-
-    // Reset inputs
-    q1Input.value = "";
-    q2Input.value = "";
-    q3Input.value = "";
-
-    // Show modal
-    modal.style.display = "flex";
-
-    const closeModal = () => {
-      modal.style.display = "none";
-      resolve(false); // Cancel or close means false
-    };
-
-    cancelBtn.addEventListener("click", closeModal);
-
-    submitBtn.addEventListener("click", () => {
-      const a1 = q1Input.value.trim().toLowerCase();
-      const a2 = q2Input.value.trim().toLowerCase();
-      const a3 = q3Input.value.trim().toLowerCase();
-
-      const correct1 = a1 === "protein";
-      const correct2 = a2 === "ranaweera";
-      const correct3 = a3 === "ivaan";
-
-      const correctCount = (correct1 ? 1 : 0) + (correct2 ? 1 : 0) + (correct3 ? 1 : 0);
-
-      modal.style.display = "none";
-
-      if (correctCount === 3) {
-        resolve(true); // All correct
-      } else {
-        resolve(false); // Not all correct
-      }
-    });
-  });
 }
 
 export function escapeHtml(str) {
@@ -379,8 +326,6 @@ export function escapeHtml(str) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
-
-let regCaptchaSolution = 7;
 let postCaptchaSolution = 9;
 let feedbackCaptchaSolution = 7;
 
