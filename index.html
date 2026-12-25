@@ -3,34 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NBA Hub - Official Hub & Firebase Member Portal</title>
+    <title>NBA Hub - Official Hub &amp; Firebase Member Portal</title>
     <meta name="google-site-verification" content="M6hXL-2ApcqZEd_Rqv_rIvcO62gTeU_LUJmOXgXob8k" />
-    <meta name="description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, and Firebase Authentication." />
+    <meta name="description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, AI assistant, and Firebase Authentication." />
     <meta property="og:title" content="NBA Hub - Official Hub & Firebase Member Portal" />
-    <meta property="og:description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, and Firebase Authentication." />
+    <meta property="og:description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, AI assistant, and Firebase Authentication." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body data-theme="christmas">
+    <!-- Festive Snowfall Canvas (Active in Christmas Theme) -->
+    <canvas id="christmasSnowCanvas" aria-hidden="true"></canvas>
+
     <!-- Top Navigation Bar -->
     <nav class="navbar">
       <div class="logo-wrapper">
         <span class="logo-badge">NBA</span>
-        <a href="#content" class="logo">NBA HUB</a>
+        <a href="#content" class="logo">NBA HUB <span class="holiday-logo-tag" aria-hidden="true">🎄</span></a>
       </div>
 
       <ul class="nav-links">
         <li><a href="#todayNewsSection">Today's News</a></li>
         <li><a href="#triviaSection">🏀 Trivia</a></li>
-        <li><a href="#assistantSection">🤖 Ask the Assistant</a></li>
+        <li><a href="#assistantSection">✨ Fusion AI</a></li>
         <li><a href="#helpRequestSection">🆘 Get Help</a></li>
         <li><a href="#videoSection">🎥 Watch Videos</a></li>
         <li><a href="#musicSection">🎵 Music</a></li>
         <li><a href="#liveChatSection">💬 Live Chat</a></li>
-                  <li><a href="#communityPostsSection">🏀 Community &amp; Questions</a></li>
-          <li><a href="#feedbackSection">📝 Feedback</a></li>
-          <li><a href="#playersSection">Players &amp; Legends</a></li>
+        <li><a href="#communityPostsSection">🏀 Community &amp; Questions</a></li>
+        <li><a href="#feedbackSection">📝 Feedback</a></li>
+        <li><a href="#playersSection">Players &amp; Legends</a></li>
         <li><a href="#teamsSection">Teams</a></li>
         <li><a href="#arenasSection">Arenas</a></li>
         <li><a href="#storeSection">Store</a></li>
@@ -42,7 +45,13 @@
       </ul>
 
       <div class="nav-controls">
-        <button id="openConfigBtn" class="btn-secondary" title="Set this browser's Firebase config; configure firebase-config.js for all visitors" style="font-size: 13px; padding: 6px 12px;">
+        <button id="toggleSnowBtn" type="button" class="btn-secondary" title="Toggle falling snow animation" style="font-size: 13px; padding: 6px 10px;">
+          ❄️ Snow: On
+        </button>
+        <button id="quickThemeBtn" type="button" class="btn-secondary" title="Cycle theme (Christmas / Classic / Dark / Light)" style="font-size: 13px; padding: 6px 10px;">
+          🎄 Theme
+        </button>
+        <button id="openConfigBtn" type="button" class="btn-secondary" title="Set this browser's Firebase config; configure firebase-config.js for all visitors" style="font-size: 13px; padding: 6px 12px;">
           ⚙️ Firebase Setup
         </button>
       </div>
@@ -51,6 +60,11 @@
     <!-- Main Header -->
     <header>
       <div class="header-banner">
+        <div class="holiday-ribbon" id="holidayRibbon">
+          <span>🎄 Season's Greetings &amp; Happy Holidays 2026!</span>
+          <span aria-hidden="true">•</span>
+          <span>🎁 Festive Courtside Edition</span>
+        </div>
         <h1 id="mainTitle">NBA Hub</h1>
         <p id="factPara">Current NBA Fact: <span id="nbaFact" style="color: #00d9ff; font-weight: 600;">The NBA was founded in 1946 as the Basketball Association of America (BAA).</span></p>
         <p id="currentTime" style="margin-top: 8px; font-weight: 500;"></p>
@@ -265,13 +279,13 @@
               <span class="preset-label">Quick Avatar Icons:</span>
               <div class="preset-avatars-row">
                 <button type="button" class="preset-avatar-btn" data-avatar="🏀" title="Basketball">🏀</button>
+                <button type="button" class="preset-avatar-btn" data-avatar="🎄" title="Christmas Tree">🎄</button>
+                <button type="button" class="preset-avatar-btn" data-avatar="🎅" title="Santa">🎅</button>
                 <button type="button" class="preset-avatar-btn" data-avatar="🏆" title="Championship Trophy">🏆</button>
                 <button type="button" class="preset-avatar-btn" data-avatar="🔥" title="On Fire">🔥</button>
                 <button type="button" class="preset-avatar-btn" data-avatar="👑" title="King">👑</button>
                 <button type="button" class="preset-avatar-btn" data-avatar="⚡" title="Lightning">⚡</button>
                 <button type="button" class="preset-avatar-btn" data-avatar="⭐" title="All-Star">⭐</button>
-                <button type="button" class="preset-avatar-btn" data-avatar="🎯" title="Sharp Shooter">🎯</button>
-                <button type="button" class="preset-avatar-btn" data-avatar="🦁" title="Beast">🦁</button>
               </div>
             </div>
 
@@ -313,7 +327,6 @@
         <button id="searchBtn" type="button">🔍 Search</button>
       </div>
       <div id="searchResults" style="display: none;"></div>
-
     </header>
 
     <!-- Main Container Layout -->
@@ -323,8 +336,8 @@
         <h3>Contents Navigation</h3>
         <ul>
           <li><a href="#todayNewsSection">⚡ Today's Headlines</a></li>
-                     <li><a href="#triviaSection">🧠 General Trivia</a></li>
-          <li><a href="#assistantSection">🤖 Ask the Assistant</a></li>
+          <li><a href="#assistantSection">✨ Fusion AI Assistant</a></li>
+          <li><a href="#triviaSection">🧠 General Trivia</a></li>
           <li><a href="#helpRequestSection">🆘 Help Request</a></li>
           <li><a href="#videoSection">🎥 Watch Videos</a></li>
           <li><a href="#rapMusicSection">🎤 Rap</a></li>
@@ -361,6 +374,59 @@
           </div>
         </details>
 
+        <!-- NBA Hub Fusion AI Assistant -->
+        <details id="assistantSection" open>
+          <summary>
+            <span>✨ Ask the NBA Hub Fusion AI (Gemini + Claude + GPT Style)</span>
+            <span>▼</span>
+          </summary>
+          <div class="section-body">
+            <p class="assistant-intro">
+              Ask anything — basketball stats, NBA vs FIBA rules, science, history, math, or coding. Uses Cloud AI when signed into Firebase with an AI backend, and seamlessly activates the built-in Fusion Hybrid Engine (with live Wikipedia factual lookup, NBA Knowledge Graph, and math/unit solver) in any mode. Never share passwords or private secrets.
+            </p>
+            <div class="assistant-toolbar">
+              <div class="assistant-toolbar-left">
+                <span>✨ Fusion AI</span>
+                <span id="assistantEngineBadge" class="assistant-engine-badge">Hybrid Ready</span>
+              </div>
+              <div class="assistant-toolbar-actions">
+                <label class="sr-only" for="assistantModeSelect">AI Assistant Mode</label>
+                <select id="assistantModeSelect" aria-label="Choose AI assistant style">
+                  <option value="fusion">✨ Fusion (Gemini + Claude + GPT)</option>
+                  <option value="nba">🏀 NBA Analyst &amp; Coach</option>
+                  <option value="code">💻 Code &amp; Math Solver</option>
+                  <option value="quick">⚡ Quick Search Summary</option>
+                </select>
+                <button id="clearAssistantBtn" type="button" class="btn-secondary">New chat</button>
+              </div>
+            </div>
+
+            <div class="assistant-suggestions" id="assistantSuggestions" role="group" aria-label="Suggested AI prompts">
+              <button type="button" class="assistant-chip" data-prompt="Compare the Boston Celtics and Los Angeles Lakers">🏀 Celtics vs Lakers</button>
+              <button type="button" class="assistant-chip" data-prompt="Explain the key differences between NBA and FIBA rules">⚖️ NBA vs FIBA rules</button>
+              <button type="button" class="assistant-chip" data-prompt="What is True Shooting Percentage (TS%) and calculate it for 30 points on 18 FGA and 6 FTA">📊 Basketball TS% math</button>
+              <button type="button" class="assistant-chip" data-prompt="How does photosynthesis work?">🌱 Explain photosynthesis</button>
+              <button type="button" class="assistant-chip" data-prompt="Show me a clean JavaScript async fetch example">💻 JS fetch example</button>
+            </div>
+
+            <div id="assistantConversation" class="assistant-conversation" role="log" aria-live="polite" aria-label="Assistant conversation">
+              <div class="assistant-message assistant-reply">
+                <div class="assistant-msg-content">
+                  <p><strong>Hi! I'm NBA Hub Fusion AI.</strong> Ask me anything — from NBA players, teams, and rules to math, coding, science, or world facts.</p>
+                </div>
+              </div>
+            </div>
+            <p id="assistantAccessStatus" class="assistant-access-status" role="status" aria-live="polite">
+              Fusion Hybrid AI is ready — ask a question below!
+            </p>
+            <form id="assistantForm" class="assistant-form">
+              <label class="sr-only" for="assistantQuestion">Ask NBA Hub Fusion AI</label>
+              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Ask anything (e.g. 'Compare Curry and Jordan', '24 * 12 / 3', 'Who invented basketball?')..." autocomplete="off" required></textarea>
+              <button type="submit" class="btn-primary">Send</button>
+            </form>
+          </div>
+        </details>
+
         <!-- General Trivia -->
         <details id="triviaSection">
           <summary>
@@ -381,32 +447,6 @@
               <p id="triviaFeedback" class="trivia-feedback" role="status" aria-live="polite"></p>
               <button id="triviaNextBtn" type="button" class="btn-primary" hidden>Next Question</button>
             </div>
-          </div>
-        </details>
-
-        <!-- NBA Hub question assistant -->
-        <details id="assistantSection">
-          <summary>
-            <span>🤖 Ask the NBA Hub Assistant</span>
-            <span>▼</span>
-          </summary>
-          <div class="section-body">
-            <p class="assistant-intro">Ask about anything, or get help with NBA Hub. Replies need you to be signed in. Your messages are processed by the configured AI service; don’t share passwords or other private information. The assistant can’t check live web pages or current scores.</p>
-            <div class="assistant-toolbar">
-              <span>NBA Hub Assistant</span>
-              <button id="clearAssistantBtn" type="button" class="btn-secondary">New chat</button>
-            </div>
-            <div id="assistantConversation" class="assistant-conversation" role="log" aria-live="polite" aria-label="Assistant conversation">
-              <div class="assistant-message assistant-reply">Hi! I’m your NBA Hub assistant. Ask me anything to get started.</div>
-            </div>
-            <p id="assistantAccessStatus" class="assistant-access-status" role="status" aria-live="polite">
-              Sign in to start a conversation.
-            </p>
-            <form id="assistantForm" class="assistant-form">
-              <label class="sr-only" for="assistantQuestion">Ask NBA Hub AI</label>
-              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Message the assistant..." autocomplete="off" required></textarea>
-              <button type="submit" class="btn-primary">Send</button>
-            </form>
           </div>
         </details>
 
@@ -489,6 +529,7 @@
               <div class="chat-emojis-bar">
                 <span style="font-size: 12px; color: #9aa3be;">Reactions:</span>
                 <button type="button" class="chat-quick-emoji" data-emoji="🏀">🏀</button>
+                <button type="button" class="chat-quick-emoji" data-emoji="🎄">🎄</button>
                 <button type="button" class="chat-quick-emoji" data-emoji="🔥">🔥</button>
                 <button type="button" class="chat-quick-emoji" data-emoji="🏆">🏆</button>
                 <button type="button" class="chat-quick-emoji" data-emoji="👑">👑</button>
@@ -508,7 +549,7 @@
                   <button type="button" id="closeGifDrawerBtn" style="background: none; border: none; color: #9aa3be; cursor: pointer; font-size: 13px;">✕</button>
                 </div>
                 <div class="gif-grid">
-                  <div class="gif-item" data-gif="https://uploads.onecompiler.io/44q52vut9/457sucp7a/cat-ruffles.gif" data-title="i am eating" \>
+                  <div class="gif-item" data-gif="https://uploads.onecompiler.io/44q52vut9/457sucp7a/cat-ruffles.gif" data-title="i am eating">
                     <img src="https://uploads.onecompiler.io/44q52vut9/457sucp7a/cat-ruffles.gif" alt="i am eating" />
                     <span>i am eating</span>
                   </div>
@@ -531,15 +572,14 @@
                   <div class="gif-item" data-gif="https://uploads.onecompiler.io/44q52vut9/457sucp7a/king-king-baldwin.gif" data-title="I am king">
                     <img src="https://uploads.onecompiler.io/44q52vut9/457sucp7a/king-king-baldwin.gif" alt="I am king" />
                     <span>I am king</span>
-                    </div>
-                    <div class="gif-item" data-gif="https://uploads.onecompiler.io/44q52vut9/457sucp7a/im-out-peace-out.gif" data-title="Nahh, Im out">
+                  </div>
+                  <div class="gif-item" data-gif="https://uploads.onecompiler.io/44q52vut9/457sucp7a/im-out-peace-out.gif" data-title="Nahh, Im out">
                     <img src="https://uploads.onecompiler.io/44q52vut9/457sucp7a/im-out-peace-out.gif" alt="Nahh, Im out" />
                     <span>Nahh, Im out</span>
                   </div>
                   <div class="gif-item" data-gif="https://uploads.onecompiler.io/44q52vut9/45ahxhmyw/huss-huss-huss-huss.gif" data-title="HUSS HUSS HUSS">
                     <img src="https://uploads.onecompiler.io/44q52vut9/45ahxhmyw/huss-huss-huss-huss.gif" alt="HUSS HUSS HUSS" />
                     <span>HUSS HUSS HUSS</span>
-                  </div>
                   </div>
                 </div>
               </div>
@@ -570,7 +610,6 @@
             <span>▼</span>
           </summary>
           <div class="section-body">
-            <!-- Filter Bar & Create Button -->
             <div class="community-actions-bar">
               <div class="post-filter-tags">
                 <button type="button" class="filter-tag-btn active" data-filter="all">All Posts</button>
@@ -612,7 +651,6 @@
                   <textarea id="postContentInput" rows="3" placeholder="Share your thoughts, stats, or breakdown..."></textarea>
                 </div>
 
-                <!-- Image Upload & URL for Post -->
                 <div class="form-group">
                   <label for="postImageUpload">Upload Post Image or GIF</label>
                   <input id="postImageUpload" type="file" accept="image/*,.gif" class="file-uploader-small" />
@@ -623,7 +661,6 @@
                   <input id="postImageUrl" type="url" placeholder="https://.../highlight.jpg" />
                 </div>
 
-                <!-- Post Image Preview Box -->
                 <div id="postImagePreviewContainer" class="form-group form-group-full" style="display: none;">
                   <label style="color: #00d9ff;">Image Attached:</label>
                   <div style="position: relative; display: inline-block; max-width: 100%;">
@@ -632,7 +669,6 @@
                   </div>
                 </div>
 
-                <!-- Bot Verification Challenge for Posts -->
                 <div class="form-group form-group-full">
                   <div class="bot-challenge-box">
                     <span style="font-size: 13px; color: #cbd5e1;">🤖 <strong>Anti-Bot Security Challenge:</strong></span>
@@ -653,7 +689,6 @@
               </div>
             </div>
 
-            <!-- List of Community Posts -->
             <div id="communityPostsList" class="community-posts-list"></div>
           </div>
         </details>
@@ -661,11 +696,10 @@
         <!-- Fan Feedback & Reviews Section -->
         <details id="feedbackSection" open>
           <summary>
-            <span>📝 Fan Feedback & Reviews</span>
+            <span>📝 Fan Feedback &amp; Reviews</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
-            <!-- Submit Feedback Form -->
             <div class="create-post-card" style="margin-bottom: 20px;">
               <h4 style="margin: 0 0 12px 0; color: #00d9ff; font-family: 'Orbitron', monospace; font-size: 15px;">💬 Share Your Feedback or Review</h4>
               <p class="assistant-intro">Reviews are emailed when the Firebase email function is configured; otherwise an email draft opens. Use a verified account email so the developer can reply.</p>
@@ -690,11 +724,10 @@
                 </div>
 
                 <div class="form-group form-group-full">
-                  <label for="feedbackContentInput">Your Review & Suggestions</label>
+                  <label for="feedbackContentInput">Your Review &amp; Suggestions</label>
                   <textarea id="feedbackContentInput" rows="4" maxlength="1500" placeholder="Tell us what you liked, what could be improved, or share your NBA thoughts..." required></textarea>
                 </div>
 
-                <!-- Bot Verification for Feedback -->
                 <div class="form-group form-group-full">
                   <div class="bot-challenge-box">
                     <span style="font-size: 13px; color: #cbd5e1;">🤖 <strong>Anti-Bot Challenge:</strong></span>
@@ -711,7 +744,6 @@
               </div>
             </div>
 
-            <!-- List of Submitted Feedbacks -->
             <div id="feedbackList" class="community-posts-list"></div>
           </div>
         </details>
@@ -719,7 +751,7 @@
         <!-- 2. Players & Legends Directory -->
         <details id="playersSection" open>
           <summary>
-            <span id="playersTitle">NBA Players & Legends Directory</span>
+            <span id="playersTitle">NBA Players &amp; Legends Directory</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
@@ -733,7 +765,7 @@
         <!-- 3. General NBA News -->
         <details id="newsSection">
           <summary>
-            <span id="newsTitle">Latest League News & Updates</span>
+            <span id="newsTitle">Latest League News &amp; Updates</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
@@ -755,7 +787,7 @@
         <!-- 5. Arenas & Directions -->
         <details id="arenasSection">
           <summary>
-            <span id="arenasTitle">NBA Arenas & Live Directions</span>
+            <span id="arenasTitle">NBA Arenas &amp; Live Directions</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
@@ -766,7 +798,7 @@
         <!-- 6. Store -->
         <details id="storeSection">
           <summary>
-            <span id="storeTitle">Official NBA Store: Gear & Equipment</span>
+            <span id="storeTitle">Official NBA Store: Gear &amp; Equipment</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
@@ -777,14 +809,14 @@
         <!-- 7. Sponsors -->
         <details id="sponsorsSection">
           <summary>
-            <span id="sponsorsTitle">Official Partners & Corporate Sponsors</span>
+            <span id="sponsorsTitle">Official Partners &amp; Corporate Sponsors</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
             <div class="sponsors-row">
               <div class="sponsor-box">
                 <img src="https://uploads.onecompiler.io/44q52vut9/1793438980206/002-nike-logos-swoosh-white.jpg" alt="Nike Logo" onerror="this.src='https://placehold.co/140x90/111/fff?text=NIKE'" />
-                <p><strong>Nike</strong><br /><small>Official Sports Partner & Apparel</small></p>
+                <p><strong>Nike</strong><br /><small>Official Sports Partner &amp; Apparel</small></p>
               </div>
               <div class="sponsor-box">
                 <img src="https://uploads.onecompiler.io/44q52vut9/1793438971650/images%20(1).png" alt="Wilson Logo" onerror="this.src='https://placehold.co/140x90/111/fff?text=WILSON'" />
@@ -792,7 +824,7 @@
               </div>
               <div class="sponsor-box">
                 <img src="https://uploads.onecompiler.io/44q52vut9/1793438988068/images.png" alt="Samsung Logo" onerror="this.src='https://placehold.co/140x90/111/fff?text=SAMSUNG'" />
-                <p><strong>Samsung</strong><br /><small>Official Mobile & Display Partner</small></p>
+                <p><strong>Samsung</strong><br /><small>Official Mobile &amp; Display Partner</small></p>
               </div>
             </div>
           </div>
@@ -905,7 +937,7 @@
         <!-- 8. Contacts & Support -->
         <details id="contactsSection">
           <summary>
-            <span id="contactsTitle">NBA Headquarters & Fan Relations Support</span>
+            <span id="contactsTitle">NBA Headquarters &amp; Fan Relations Support</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
@@ -947,7 +979,7 @@
           </div>
         </details>
 
-        <!-- 10. Developer & System Administrator Panel (ONLY for madusha.cmec@gmail.com) -->
+        <!-- 10. Developer & System Administrator Panel -->
         <details id="adminPanelSection" style="display: none;">
           <summary style="background: linear-gradient(90deg, #3d2f07, #211905); border: 1px solid #ffd700;">
             <span style="color: #ffd700;">👑 Developer &amp; System Administrator Control Panel</span>
@@ -963,7 +995,6 @@
                 Exclusive dashboard for developer operations, real-time fan moderation, system diagnostics, and JSON configuration.
               </p>
 
-              <!-- Metrics Row -->
               <div class="admin-metrics-row">
                 <div class="admin-stat-box">
                   <span class="stat-number" id="adminTotalPosts">0</span>
@@ -983,7 +1014,6 @@
                 </div>
               </div>
 
-              <!-- Admin Broadcast Announcement -->
               <div class="admin-action-box" style="margin-top: 18px;">
                 <h5 style="margin: 0 0 8px 0; color: #ffd700;">📢 Broadcast Global Developer Announcement</h5>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -997,7 +1027,6 @@
                 </div>
               </div>
 
-              <!-- Admin Nickname & Title Assignment Tool -->
               <div class="admin-action-box" style="margin-top: 14px;">
                 <h5 style="margin: 0 0 8px 0; color: #ffd700;">🏷️ Bestow Member Nicknames &amp; Honorary Titles (Dev Only)</h5>
                 <p style="font-size: 13px; color: #fef08a; margin: 0 0 10px 0;">
@@ -1026,7 +1055,6 @@
                 <div id="assignedNicknamesList" style="margin-top: 12px; font-size: 12px; color: #cbd5e1;"></div>
               </div>
 
-              <!-- Admin Ban & Moderation Hub (Dev Only) -->
               <div class="admin-action-box" style="margin-top: 14px; border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(30, 10, 15, 0.6);">
                 <h5 style="margin: 0 0 8px 0; color: #f87171;">🚫 Community Ban &amp; Member Suspension Hub (Dev Only)</h5>
                 <p style="font-size: 13px; color: #fca5a5; margin: 0 0 10px 0;">
@@ -1063,7 +1091,6 @@
                 <div id="adminReportsList" style="font-size: 13px;"></div>
               </div>
 
-              <!-- Admin Moderation Actions -->
               <div class="admin-action-box" style="margin-top: 14px;">
                 <h5 style="margin: 0 0 8px 0; color: #ffd700;">🛠️ System Management &amp; Quick Actions</h5>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -1082,7 +1109,7 @@
           </div>
         </details>
 
-        <!-- 11. JSON Data & Firebase Uploader Section (DEVELOPER ONLY: madusha.cmec@gmail.com) -->
+        <!-- 11. JSON Data & Firebase Uploader Section -->
         <details id="jsonManagerSection" style="display: none;">
           <summary style="background: #10192e; border: 1px solid rgba(0, 217, 255, 0.4);">
             <span style="color: #00d9ff;">📂 JSON Data &amp; Firebase Configuration Manager (Dev Only)</span>
@@ -1160,7 +1187,6 @@
           <button id="closeConfigBtn" type="button" class="btn-secondary">Cancel</button>
           <button id="saveConfigBtn" type="button">Save Firebase Config</button>
         </div>
-
       </div>
     </div>
 
@@ -1208,11 +1234,14 @@
         </div>
       </div>
     </div>
-    <h6 class = "json-preview-box">Pro Handle tips that the dev(me) used and became a pro(only 1 needed it was Shooting distance) after this in my tenth month i started shooting free shots</h6>
-    <iframe class="dev-shared-video" width="560" height="315" src="https://www.youtube-nocookie.com/embed/x-nES0lQCGk" title="Basketball tips video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    <h1 class = "json-preview-box">About dev</h1>
-    <img src="https://uploads.onecompiler.io/44q52vut9/1787387892246/2bdf10b6-197b-4930-9af4-7231c5f24b21.jpg" alt="Description of the image" width="500">
-    <p class = "json-preview-box">He, is, the, 11, month, pro, He never gives up also his still 11 months into basketball, he is 10 years old, his birthday is at december 31st 2016, the dev is litterlly a pro at basketball, and his dream is to join the NBA by going to LA and going to a good school and etc.</p>
+
+    <section class="dev-showcase-card" aria-labelledby="aboutDevHeading">
+      <p class="dev-tips-caption">Pro Handle tips that the dev(me) used and became a pro(only 1 needed it was Shooting distance) after this in my tenth month i started shooting free shots</p>
+      <iframe class="dev-shared-video" width="560" height="315" src="https://www.youtube-nocookie.com/embed/x-nES0lQCGk" title="Basketball tips video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+      <h2 id="aboutDevHeading">About dev</h2>
+      <img src="https://uploads.onecompiler.io/44q52vut9/1787387892246/2bdf10b6-197b-4930-9af4-7231c5f24b21.jpg" alt="Developer photo" width="500" />
+      <p>He, is, the, 11, month, pro, He never gives up also his still 11 months into basketball, he is 10 years old, his birthday is at december 31st 2016, the dev is litterlly a pro at basketball, and his dream is to join the NBA by going to LA and going to a good school and etc.</p>
+    </section>
 
     <section class="creator-note" aria-labelledby="creatorNoteTitle">
       <h2 id="creatorNoteTitle">A Note from the Creator</h2>
@@ -1223,7 +1252,7 @@
     <details id="settingsSection" class="bottom-settings" open>
       <summary><span>⚙️ Settings</span><span>▼</span></summary>
       <div class="section-body">
-        <p>Choose your time zone, language, and background. Time zone and background choices are saved in this browser.</p>
+        <p>Choose your time zone, language, and background theme. Time zone and theme choices are saved in this browser.</p>
         <div class="controls-container">
           <div class="control-item">
             <label id="timeZoneLabel" for="timeZoneSelect">Select Time Zone:</label>
@@ -1264,11 +1293,12 @@
             </select>
           </div>
           <div class="control-item">
-            <label for="themeSelect">Background:</label>
-            <select id="themeSelect" aria-label="Choose page background">
-              <option value="default">Default</option>
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
+            <label for="themeSelect">Theme:</label>
+            <select id="themeSelect" aria-label="Choose page theme">
+              <option value="christmas" selected>🎄 Christmas Festive</option>
+              <option value="default">🏀 NBA Classic</option>
+              <option value="dark">🌙 Midnight Dark</option>
+              <option value="light">☀️ Daylight Light</option>
             </select>
           </div>
         </div>
@@ -1286,9 +1316,6 @@
 
     <!-- App Scripts (ES Module) -->
     <script type="module" src="script.js"></script>
-
   </body>
 </html>
-
-
 
