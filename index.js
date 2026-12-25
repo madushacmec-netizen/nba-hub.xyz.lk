@@ -1,4 +1,5 @@
-const { initializeApp } = require("firebase-admin/app");
+
+ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { HttpsError, onCall } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
@@ -9,12 +10,22 @@ const nodemailer = require("nodemailer");
 initializeApp();
 
 const openAiApiKey = defineSecret("OPENAI_API_KEY");
-const gmailAppPassword = defineSecret("GMAIL_APP_PASSWORD");
 const db = getFirestore();
 const DEVELOPER_EMAIL = "madusha.cmec@gmail.com";
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 2000;
-const MAX_REQUESTS_PER_MINUTE = 8;
+const MAX_REQUESTS_PER_MINUTE = 10;
+
+const MODE_INSTRUCTIONS = {
+  fusion:
+    "You are NBA Hub Fusion AI, combining the crisp factual clarity and helpful exploration of Gemini, the thoughtful nuance and structured organization of Claude, and the strong reasoning, math, and coding precision of GPT. Format answers cleanly using Markdown headings, bullet points, and code blocks when helpful. At the end, optionally suggest 1-2 brief follow-up directions.",
+  nba:
+    "You are NBA Hub's Lead Basketball Analyst & Coach. Combine deep NBA/FIBA rule knowledge, tactical breakdowns, historical context, and analytics explanations (TS%, eFG%, spacing, rotations). Be clear, accurate, and engaging.",
+  code:
+    "You are a senior Software Engineer and Math Tutor. Give clear step-by-step reasoning, accurate formulas, and clean copy-pasteable code examples with brief explanations.",
+  quick:
+    "You are a fast, Google/Gemini-style instant answer assistant. Lead with a direct 1-2 sentence answer, followed by concise bullet highlights."
+};
 
 exports.askAssistant = onCall(
   {
@@ -23,10 +34,13 @@ exports.askAssistant = onCall(
   },
   async (request) => {
     if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Sign in to use the AI assistant.");
+      throw new HttpsError("unauthenticated", "Sign in to use the cloud AI assistant.");
     }
 
     const messages = request.data?.messages;
+    const requestedMode = typeof request.data?.mode === "string" ? request.data.mode : "fusion";
+    const modePrompt = MODE_INSTRUCTIONS[requestedMode] || MODE_INSTRUCTIONS.fusion;
+
     if (
       !Array.isArray(messages)
       || messages.length === 0
@@ -65,6 +79,8 @@ exports.askAssistant = onCall(
       throw new HttpsError("failed-precondition", "The AI provider key is not configured on the server.");
     }
 
+    const systemInstructions = `${modePrompt} You do not have live web browsing or live scoreboard access, so never claim you checked current live scores. Never ask for passwords or secrets.`;
+
     try {
       const response = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
@@ -74,9 +90,9 @@ exports.askAssistant = onCall(
         },
         body: JSON.stringify({
           model: "gpt-4.1-mini",
-          instructions: "You are the NBA Hub Assistant, a capable general-purpose conversational assistant. Answer a broad range of questions naturally and help users with NBA Hub, basketball, and related topics. Be clear, useful, friendly, and honest about uncertainty. You do not have live web access or current game scores, so never claim that you checked them. Never ask for passwords, verification codes, or other secrets.",
+          instructions: systemInstructions,
           input: messages.map(({ role, content }) => ({ role, content: content.trim() })),
-          max_output_tokens: 800,
+          max_output_tokens: 1200,
           store: false
         }),
         signal: AbortSignal.timeout(45_000)
@@ -108,6 +124,8 @@ exports.askAssistant = onCall(
     }
   }
 );
+
+const gmailAppPassword = defineSecret("GMAIL_APP_PASSWORD");
 
 async function enforceContactRateLimit(identifier, maximum, windowMs) {
   const documentId = createHash("sha256").update(identifier).digest("hex");
