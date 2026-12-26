@@ -4284,4 +4284,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (error) {
       if (status) {
         status.className = "help-request-status error";
-        status.textContent = `Could not send your request: ${
+        status.textContent = `Could not send your request: ${} catch (error) {
+      if (status) {
+        status.className = "help-request-status error";
+        status.textContent = `Could not send your request: ${error.message}`;
+      }
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+
+  // Search & player filter
+  document.getElementById("searchBtn")?.addEventListener("click", executeSearch);
+  document.getElementById("searchInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") executeSearch();
+  });
+  document.getElementById("playerSearch")?.addEventListener("input", function () {
+    const queryStr = this.value.toLowerCase().trim();
+    document.querySelectorAll("#playersList li").forEach((item) => {
+      item.style.display = item.textContent.toLowerCase().includes(queryStr) ? "block" : "none";
+    });
+  });
+
+  refreshRegCaptcha();
+  refreshPostCaptcha();
+  setupAuthListeners();
+  setupConfigModal();
+  setupLiveChat();
+  setupCommunityPosts();
+  setupFeedback();
+  setupAdminPanel();
+  setupJsonManager();
+  setLanguage(supportedLanguage);
+  setupMemberGrowthChart();
+
+  const firebaseConnected = await initFirebase();
+  if (firebaseConnected) {
+    attachLiveFirebaseAuthObserver();
+  } else {
+    refreshAuthModeBadge();
+  }
+
+  console.log("🎄🏀 NBA Hub initialized! Mode:", getAuthMode(), "Live Firebase:", firebaseConnected);
+});
