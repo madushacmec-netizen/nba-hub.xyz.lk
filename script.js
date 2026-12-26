@@ -4285,9 +4285,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (status) {
         status.className = "help-request-status error";
         status.textContent = `Could not send your request: ${} catch (error) {
-      if (status) {
-        status.className = "help-request-status error";
-        status.textContent = `Could not send your request: ${error.message}`;
       }
     } finally {
       if (submitButton) submitButton.disabled = false;
