@@ -1,10 +1,4 @@
 
-can u give me the files so i can put them
-12:57 AM
-In my previous message, `firestore.rules`, `functions/index.js`, `index.html`, and `style.css` finished completely, and **`script.js`** was cut off partway through. Here is the **complete `script.js`** file from start to finish so you have all 5 updated files ready to paste.
-
-### Complete `script.js`
-```javascript
 /**
  * =====================================================
  * NBA HUB 2026 - MAIN JAVASCRIPT, CHRISTMAS THEME,
