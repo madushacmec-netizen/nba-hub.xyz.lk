@@ -1,59 +1,80 @@
-
 /**
  * =====================================================
  * NBA HUB 2026 - MAIN JAVASCRIPT, CHRISTMAS THEME,
  * FUSION AI ASSISTANT & FIREBASE AUTHENTICATION
- * File: script.js
+ * File: script.js (Works on http(s)://, file://, online & offline)
  * =====================================================
  */
 
-import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import {
-  getFirestore,
-  collection,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
-  addDoc,
-  doc,
-  deleteDoc,
-  getDocs,
-  writeBatch,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
-import {
-  getFunctions,
-  httpsCallable
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  GithubAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  signOut,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  sendEmailVerification,
-  updateProfile,
-  setPersistence,
-  browserLocalPersistence
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+/* -----------------------------------------------------
+ * 0. SAFE STORAGE & TOAST NOTIFICATIONS
+ * ----------------------------------------------------- */
+const memoryStorage = new Map();
+const safeStorage = {
+  getItem(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return memoryStorage.has(key) ? memoryStorage.get(key) : null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      window.localStorage.setItem(key, String(value));
+    } catch {
+      memoryStorage.set(key, String(value));
+    }
+  },
+  removeItem(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      memoryStorage.delete(key);
+    }
+  },
+  keys() {
+    try {
+      return Object.keys(window.localStorage);
+    } catch {
+      return Array.from(memoryStorage.keys());
+    }
+  }
+};
+
+const memorySession = new Map();
+const safeSession = {
+  getItem(key) {
+    try {
+      return window.sessionStorage.getItem(key);
+    } catch {
+      return memorySession.has(key) ? memorySession.get(key) : null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      window.sessionStorage.setItem(key, String(value));
+    } catch {
+      memorySession.set(key, String(value));
+    }
+  }
+};
+
+let toastTimer = null;
+function showToast(message, type = "info") {
+  const el = document.getElementById("toastNotification");
+  if (!el) return;
+  el.textContent = message;
+  el.className = `toast-notification visible ${type}`;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove("visible");
+  }, 3600);
+}
 
 /* -----------------------------------------------------
  * 1. TRANSLATION & DATA STORE
  * ----------------------------------------------------- */
-export const translations = {
+const translations = {
   en: {
     mainTitle: "NBA Hub",
     factPara: "Current NBA Fact:",
@@ -308,36 +329,26 @@ export const translations = {
 /* -----------------------------------------------------
  * DEVELOPER & SYSTEM ADMINISTRATOR CONSTANTS
  * ----------------------------------------------------- */
-export var DEV_ADMIN_EMAIL = "madusha.cmec@gmail.com";
+const DEV_ADMIN_EMAIL = "madusha.cmec@gmail.com";
 
-export function isDevAdmin(user) {
+function isDevAdmin(user) {
   if (!user || !user.email) return false;
   return user.email.toLowerCase().trim() === DEV_ADMIN_EMAIL.toLowerCase();
 }
 
-export async function isDevWithQuestions(user) {
+async function isDevWithQuestions(user) {
   if (!isDevAdmin(user)) return false;
-
-  try {
-    if (sessionStorage.getItem("nba_dev_verified") === user.email.toLowerCase().trim()) {
-      return true;
-    }
-  } catch {
-    // Ignore sessionStorage restrictions
+  if (safeSession.getItem("nba_dev_verified") === user.email.toLowerCase().trim()) {
+    return true;
   }
-
   const questionsCorrect = await checkDevQuestions();
   if (questionsCorrect) {
-    try {
-      sessionStorage.setItem("nba_dev_verified", user.email.toLowerCase().trim());
-    } catch {
-      // Ignore
-    }
+    safeSession.setItem("nba_dev_verified", user.email.toLowerCase().trim());
   }
   return questionsCorrect;
 }
 
-async function checkDevQuestions() {
+function checkDevQuestions() {
   return new Promise((resolve) => {
     const modal = document.getElementById("devQuestionsModal");
     const submitBtn = document.getElementById("submitDevQuestionsBtn");
@@ -362,7 +373,6 @@ async function checkDevQuestions() {
       submitBtn.removeEventListener("click", onSubmit);
       modal.removeEventListener("click", onBackdrop);
     };
-
     const finish = (result) => {
       if (settled) return;
       settled = true;
@@ -370,11 +380,8 @@ async function checkDevQuestions() {
       cleanup();
       resolve(result);
     };
-
     const onCancel = () => finish(false);
-    const onBackdrop = (e) => {
-      if (e.target === modal) finish(false);
-    };
+    const onBackdrop = (e) => { if (e.target === modal) finish(false); };
     const onSubmit = () => {
       const a1 = q1Input.value.trim().toLowerCase();
       const a2 = q2Input.value.trim().toLowerCase();
@@ -388,7 +395,7 @@ async function checkDevQuestions() {
   });
 }
 
-export function escapeHtml(str) {
+function escapeHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
     .replace(/&/g, "&amp;")
@@ -402,7 +409,7 @@ let regCaptchaSolution = 7;
 let postCaptchaSolution = 9;
 let feedbackCaptchaSolution = 7;
 
-export function refreshRegCaptcha() {
+function refreshRegCaptcha() {
   const n1 = Math.floor(Math.random() * 8) + 2;
   const n2 = Math.floor(Math.random() * 8) + 1;
   regCaptchaSolution = n1 + n2;
@@ -412,7 +419,7 @@ export function refreshRegCaptcha() {
   if (ansEl) ansEl.value = "";
 }
 
-export function refreshPostCaptcha() {
+function refreshPostCaptcha() {
   const n1 = Math.floor(Math.random() * 7) + 3;
   const n2 = Math.floor(Math.random() * 6) + 2;
   postCaptchaSolution = n1 + n2;
@@ -422,7 +429,7 @@ export function refreshPostCaptcha() {
   if (ansEl) ansEl.value = "";
 }
 
-export function refreshFeedbackCaptcha() {
+function refreshFeedbackCaptcha() {
   const n1 = Math.floor(Math.random() * 8) + 2;
   const n2 = Math.floor(Math.random() * 7) + 1;
   feedbackCaptchaSolution = n1 + n2;
@@ -433,7 +440,7 @@ export function refreshFeedbackCaptcha() {
 }
 
 /* -----------------------------------------------------
- * 2. AUTHENTICATION ENGINE (DUAL MODE: LIVE FIREBASE OR SANDBOX)
+ * 2. DUAL AUTH ENGINE (DYNAMIC FIREBASE + SANDBOX FALLBACK)
  * ----------------------------------------------------- */
 function getPublicFirebaseConfig() {
   const config = window.NBA_FIREBASE_CONFIG;
@@ -452,12 +459,13 @@ function getPublicFirebaseConfig() {
   return config;
 }
 
-export function getAuthMode() {
-  const mode = localStorage.getItem("nba_auth_mode");
+function getAuthMode() {
+  if (window.location.protocol === "file:") return "demo";
+  const mode = safeStorage.getItem("nba_auth_mode");
   if (mode === "demo") return "demo";
   if (mode === "firebase") return "firebase";
 
-  const saved = localStorage.getItem("nba_firebase_config");
+  const saved = safeStorage.getItem("nba_firebase_config");
   if (!saved) return getPublicFirebaseConfig() ? "firebase" : "demo";
 
   try {
@@ -468,74 +476,86 @@ export function getAuthMode() {
   } catch {
     return "demo";
   }
-
   return "firebase";
 }
 
-export function setAuthMode(mode) {
-  localStorage.setItem("nba_auth_mode", mode);
+function setAuthMode(mode) {
+  safeStorage.setItem("nba_auth_mode", mode);
 }
 
-export function getStoredFirebaseConfig() {
+function getStoredFirebaseConfig() {
   try {
-    const saved = localStorage.getItem("nba_firebase_config");
+    const saved = safeStorage.getItem("nba_firebase_config");
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (parsed.apiKey && parsed.projectId) {
-        return parsed;
-      }
+      if (parsed.apiKey && parsed.projectId) return parsed;
     }
-  } catch (err) {
-    console.warn("Could not read stored Firebase config", err);
-  }
+  } catch {}
   return getPublicFirebaseConfig();
 }
 
-export function saveFirebaseConfig(config) {
-  localStorage.setItem("nba_firebase_config", JSON.stringify(config));
+function saveFirebaseConfig(config) {
+  safeStorage.setItem("nba_firebase_config", JSON.stringify(config));
   setAuthMode("firebase");
 }
 
+let fb = null;
 let firebaseApp = null;
 let firebaseAuth = null;
 let firestoreDb = null;
 let firebaseStorage = null;
 let liveFirebaseAvailable = false;
 
-export function initFirebase() {
+function isLiveMode() {
+  return getAuthMode() === "firebase" && liveFirebaseAvailable && !!firebaseAuth && !!fb;
+}
+
+async function initFirebase() {
+  if (getAuthMode() !== "firebase") return false;
   const config = getStoredFirebaseConfig();
-  if (config && config.apiKey && !config.apiKey.includes("Dummy") && !config.apiKey.includes("YOUR_")) {
-    try {
-      const existingApps = getApps();
-      firebaseApp = existingApps.length > 0 ? existingApps[0] : initializeApp(config);
-      firebaseAuth = getAuth(firebaseApp);
-      firestoreDb = getFirestore(firebaseApp);
-      if (config.storageBucket) {
-        try {
-          firebaseStorage = getStorage(firebaseApp);
-        } catch (storageError) {
-          console.warn("Firebase Storage is unavailable:", storageError);
-        }
+  if (!config || !config.apiKey || config.apiKey.includes("Dummy") || config.apiKey.includes("YOUR_")) {
+    return false;
+  }
+
+  try {
+    const [appMod, authMod, fsMod, stMod, fnMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js"),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js"),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js")
+    ]);
+    fb = { ...appMod, ...authMod, ...fsMod, ...stMod, ...fnMod };
+
+    const existingApps = fb.getApps();
+    firebaseApp = existingApps.length > 0 ? existingApps[0] : fb.initializeApp(config);
+    firebaseAuth = fb.getAuth(firebaseApp);
+    firestoreDb = fb.getFirestore(firebaseApp);
+    if (config.storageBucket) {
+      try {
+        firebaseStorage = fb.getStorage(firebaseApp);
+      } catch (storageError) {
+        console.warn("Firebase Storage unavailable:", storageError);
       }
-      setPersistence(firebaseAuth, browserLocalPersistence).catch(() => {});
-      liveFirebaseAvailable = true;
-    } catch (e) {
-      console.warn("Firebase live init error:", e);
-      liveFirebaseAvailable = false;
     }
+    fb.setPersistence(firebaseAuth, fb.browserLocalPersistence).catch(() => {});
+    liveFirebaseAvailable = true;
+    return true;
+  } catch (e) {
+    console.warn("Firebase unavailable, running in Instant Sandbox Mode:", e);
+    liveFirebaseAvailable = false;
+    return false;
   }
 }
 
-initFirebase();
-
 /* -----------------------------------------------------
- * 3. SANDBOX AUTH PROVIDER (OFFLINE / ZERO-SETUP AUTH)
+ * 3. SANDBOX AUTH PROVIDER
  * ----------------------------------------------------- */
 const SandboxAuth = {
   listeners: [],
   getCurrentUser() {
     try {
-      const raw = localStorage.getItem("nba_sandbox_session");
+      const raw = safeStorage.getItem("nba_sandbox_session");
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -543,21 +563,18 @@ const SandboxAuth = {
   },
   getUsers() {
     try {
-      const raw = localStorage.getItem("nba_sandbox_users");
+      const raw = safeStorage.getItem("nba_sandbox_users");
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
     }
   },
   saveUsers(users) {
-    localStorage.setItem("nba_sandbox_users", JSON.stringify(users));
+    safeStorage.setItem("nba_sandbox_users", JSON.stringify(users));
   },
   setCurrentUser(user) {
-    if (user) {
-      localStorage.setItem("nba_sandbox_session", JSON.stringify(user));
-    } else {
-      localStorage.removeItem("nba_sandbox_session");
-    }
+    if (user) safeStorage.setItem("nba_sandbox_session", JSON.stringify(user));
+    else safeStorage.removeItem("nba_sandbox_session");
     this.notify(user);
   },
   onAuthStateChanged(cb) {
@@ -589,6 +606,30 @@ const SandboxAuth = {
     this.setCurrentUser(sessionUser);
     return { user: sessionUser };
   },
+  async signInDemoFan() {
+    const demoEmail = "fan@nba.com";
+    const users = this.getUsers();
+    if (!users[demoEmail]) {
+      users[demoEmail] = {
+        uid: "demo_fan_2026",
+        email: demoEmail,
+        displayName: "Holiday Hoops Fan",
+        password: "demo-password-local",
+        emailVerified: true,
+        createdAt: new Date().toISOString()
+      };
+      this.saveUsers(users);
+    }
+    const u = users[demoEmail];
+    const sessionUser = {
+      uid: u.uid,
+      email: u.email,
+      displayName: u.displayName,
+      emailVerified: true
+    };
+    this.setCurrentUser(sessionUser);
+    return { user: sessionUser };
+  },
   async register(displayName, email, password) {
     const users = this.getUsers();
     const lowerEmail = email.toLowerCase();
@@ -607,7 +648,6 @@ const SandboxAuth = {
     };
     users[lowerEmail] = newUser;
     this.saveUsers(users);
-
     const sessionUser = {
       uid: newUser.uid,
       email: newUser.email,
@@ -661,25 +701,24 @@ const SandboxAuth = {
 /* -----------------------------------------------------
  * 3B. PROFILE METADATA, GROWTH & PRESENCE
  * ----------------------------------------------------- */
-export function getUserProfileMeta(uid) {
+function getUserProfileMeta(uid) {
   if (!uid) return {};
   try {
-    const raw = localStorage.getItem(`nba_profile_meta_${uid}`);
+    const raw = safeStorage.getItem(`nba_profile_meta_${uid}`);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
   }
 }
 
-export function saveUserProfileMeta(uid, meta) {
+function saveUserProfileMeta(uid, meta) {
   if (!uid) return meta;
   try {
     const existing = getUserProfileMeta(uid);
     const updated = { ...existing, ...meta };
-    localStorage.setItem(`nba_profile_meta_${uid}`, JSON.stringify(updated));
+    safeStorage.setItem(`nba_profile_meta_${uid}`, JSON.stringify(updated));
     return updated;
-  } catch (e) {
-    console.error("Could not save profile metadata:", e);
+  } catch {
     return meta;
   }
 }
@@ -690,33 +729,29 @@ function updateMemberCount(user, isLive) {
 
   if (user && isLive) {
     try {
-      const savedMembers = JSON.parse(localStorage.getItem("nba_seen_members_v1") || "[]");
+      const savedMembers = JSON.parse(safeStorage.getItem("nba_seen_members_v1") || "[]");
       const members = Array.isArray(savedMembers) ? savedMembers : [];
       const memberId = user.uid || String(user.email || "").toLowerCase();
       if (memberId && !members.includes(memberId)) {
         members.push(memberId);
-        localStorage.setItem("nba_seen_members_v1", JSON.stringify(members));
+        safeStorage.setItem("nba_seen_members_v1", JSON.stringify(members));
       }
       const creationDate = user.metadata?.creationTime || user.createdAt;
       if (memberId && creationDate && !Number.isNaN(new Date(creationDate).getTime())) {
-        const savedDates = JSON.parse(localStorage.getItem("nba_member_join_dates_v1") || "{}");
+        const savedDates = JSON.parse(safeStorage.getItem("nba_member_join_dates_v1") || "{}");
         const joinDates = savedDates && typeof savedDates === "object" && !Array.isArray(savedDates) ? savedDates : {};
         joinDates[memberId] = new Date(creationDate).toISOString();
-        localStorage.setItem("nba_member_join_dates_v1", JSON.stringify(joinDates));
+        safeStorage.setItem("nba_member_join_dates_v1", JSON.stringify(joinDates));
       }
-    } catch (error) {
-      console.warn("Could not update the browser-local member count:", error);
-    }
+    } catch {}
   }
 
   let count = 0;
   if (isLive) {
     try {
-      const savedMembers = JSON.parse(localStorage.getItem("nba_seen_members_v1") || "[]");
+      const savedMembers = JSON.parse(safeStorage.getItem("nba_seen_members_v1") || "[]");
       count = Array.isArray(savedMembers) ? savedMembers.length : 0;
-    } catch (error) {
-      console.warn("Could not read the browser-local member count:", error);
-    }
+    } catch {}
   } else {
     count = Object.keys(SandboxAuth.getUsers()).length;
   }
@@ -725,21 +760,19 @@ function updateMemberCount(user, isLive) {
 }
 
 function getMemberJoinDates() {
-  if (getAuthMode() !== "firebase" || !liveFirebaseAvailable) {
+  if (!isLiveMode()) {
     return Object.values(SandboxAuth.getUsers())
       .map(user => user.createdAt)
       .filter(value => value && !Number.isNaN(new Date(value).getTime()))
       .map(value => new Date(value));
   }
-
   try {
-    const raw = JSON.parse(localStorage.getItem("nba_member_join_dates_v1") || "{}");
+    const raw = JSON.parse(safeStorage.getItem("nba_member_join_dates_v1") || "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
     return Object.values(raw)
       .filter(value => value && !Number.isNaN(new Date(value).getTime()))
       .map(value => new Date(value));
-  } catch (error) {
-    console.warn("Could not read locally available member creation dates:", error);
+  } catch {
     return [];
   }
 }
@@ -757,9 +790,7 @@ function getGrowthBuckets(period, now = new Date()) {
 
   return Array.from({ length: bucketCount }, (_, index) => {
     const offset = index - bucketCount + 1;
-    let start;
-    let next;
-    let label;
+    let start, next, label;
     if (period === "day") {
       start = new Date(end);
       start.setDate(start.getDate() + offset);
@@ -801,12 +832,7 @@ function renderMemberGrowthChart() {
     summary.textContent = `${rangeTotal} member${rangeTotal === 1 ? "" : "s"} joined in the selected ${periodLabel}.`;
   }
 
-  const width = 720;
-  const height = 250;
-  const left = 44;
-  const right = 12;
-  const top = 14;
-  const bottom = 40;
+  const width = 720, height = 250, left = 44, right = 12, top = 14, bottom = 40;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const maxValue = Math.max(1, ...buckets.map(bucket => bucket.count));
@@ -815,6 +841,7 @@ function renderMemberGrowthChart() {
     y: top + plotHeight - (bucket.count / maxValue) * plotHeight,
     ...bucket
   }));
+
   const svgNs = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNs, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -841,7 +868,7 @@ function renderMemberGrowthChart() {
   });
 
   const path = document.createElementNS(svgNs, "polyline");
-  path.setAttribute("points", points.map(point => `${point.x},${point.y}`).join(" "));
+  path.setAttribute("points", points.map(p => `${p.x},${p.y}`).join(" "));
   path.setAttribute("class", "member-growth-line");
   svg.appendChild(path);
 
@@ -891,20 +918,16 @@ function getOnlineMemberIds() {
   const onlineIds = new Set();
   const minimumLastSeen = Date.now() - 90000;
   try {
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index);
+    for (const key of safeStorage.keys()) {
       if (!key || !key.startsWith(ONLINE_PRESENCE_PREFIX)) continue;
-      const entry = JSON.parse(localStorage.getItem(key) || "null");
+      const entry = JSON.parse(safeStorage.getItem(key) || "null");
       if (entry && typeof entry.memberId === "string" && entry.lastSeen >= minimumLastSeen) {
         onlineIds.add(entry.memberId);
       } else if (entry) {
-        localStorage.removeItem(key);
-        index -= 1;
+        safeStorage.removeItem(key);
       }
     }
-  } catch (error) {
-    console.warn("Could not read browser-local online member status:", error);
-  }
+  } catch {}
   return onlineIds;
 }
 
@@ -916,38 +939,28 @@ function refreshOnlineMemberCount() {
 function updateOnlinePresence(user) {
   const presenceKey = `${ONLINE_PRESENCE_PREFIX}${onlinePresenceSessionId}`;
   const memberId = user ? user.uid || String(user.email || "").toLowerCase() : null;
-  try {
-    if (memberId) {
-      localStorage.setItem(presenceKey, JSON.stringify({ memberId, lastSeen: Date.now() }));
-    } else {
-      localStorage.removeItem(presenceKey);
-    }
-  } catch (error) {
-    console.warn("Could not update browser-local online member status:", error);
-  }
+  if (memberId) safeStorage.setItem(presenceKey, JSON.stringify({ memberId, lastSeen: Date.now() }));
+  else safeStorage.removeItem(presenceKey);
   refreshOnlineMemberCount();
 }
 
 function getActiveUser() {
-  return getAuthMode() === "firebase" && liveFirebaseAvailable && firebaseAuth
-    ? firebaseAuth.currentUser
-    : SandboxAuth.getCurrentUser();
+  return isLiveMode() ? firebaseAuth.currentUser : SandboxAuth.getCurrentUser();
 }
 
 /* -----------------------------------------------------
  * 4. HUMAN-FRIENDLY ERROR MESSAGING
  * ----------------------------------------------------- */
-export function getFirebaseErrorMessage(error) {
+function getFirebaseErrorMessage(error) {
   if (!error) return "An unexpected error occurred.";
   const rawMsg = (error.message || "").toLowerCase();
   const code = (error.code || "").toLowerCase();
 
   if (rawMsg.includes("api-key-not-valid") || rawMsg.includes("invalid-api-key") || code.includes("api-key-not-valid") || code.includes("invalid-api-key")) {
-    return `⚠️ Firebase API Key is not configured yet! Click "⚙️ Firebase Setup" above to paste your key, or switch to Instant Demo Mode.`;
+    return `⚠️ Firebase API Key is not configured yet! Click "⚙️ Firebase Setup" or use Instant Demo Mode.`;
   }
-
   if (rawMsg.includes("unauthorized-domain") || code.includes("unauthorized-domain")) {
-    return `🔒 Domain Unauthorized: Go to Firebase Console > Authentication > Settings > Authorized Domains and add '${window.location.hostname}'.`;
+    return `🔒 Domain Unauthorized: Add '${window.location.hostname}' in Firebase Console > Authentication > Settings > Authorized Domains.`;
   }
 
   const errorMessages = {
@@ -974,7 +987,7 @@ export function getFirebaseErrorMessage(error) {
 /* -----------------------------------------------------
  * 5. FEEDBACK NOTIFICATIONS
  * ----------------------------------------------------- */
-export function showAuthMessage(text, isSuccess = false, showSwitchToDemo = false, extraAction = null) {
+function showAuthMessage(text, isSuccess = false, showSwitchToDemo = false, extraAction = null) {
   const msgEl = document.getElementById("authMessage");
   if (!msgEl) return;
 
@@ -1000,7 +1013,7 @@ export function showAuthMessage(text, isSuccess = false, showSwitchToDemo = fals
   }
 }
 
-export function clearAuthMessage() {
+function clearAuthMessage() {
   const msgEl = document.getElementById("authMessage");
   if (!msgEl) return;
   msgEl.textContent = "";
@@ -1013,11 +1026,11 @@ export function clearAuthMessage() {
  * ----------------------------------------------------- */
 let currentLocale = "en";
 
-export function setLanguage(lang) {
+function setLanguage(lang) {
   const fallback = translations.en;
   const trans = translations[lang] || fallback;
   currentLocale = lang;
-  localStorage.setItem("nba_hub_language", lang);
+  safeStorage.setItem("nba_hub_language", lang);
   ["languageSelect", "signInLanguageSelect"].forEach(id => {
     const select = document.getElementById(id);
     if (select && Array.from(select.options).some(option => option.value === lang)) {
@@ -1051,31 +1064,25 @@ export function setLanguage(lang) {
 
   const todayList = document.getElementById("todayNewsList");
   if (todayList) {
-    const newsItems = trans.todayNews || fallback.todayNews;
-    todayList.innerHTML = newsItems.map(item => `<li>🏀 ${escapeHtml(item)}</li>`).join("");
+    todayList.innerHTML = (trans.todayNews || fallback.todayNews).map(item => `<li>🏀 ${escapeHtml(item)}</li>`).join("");
   }
 
   const playersList = document.getElementById("playersList");
   if (playersList) {
-    const playerItems = trans.players || fallback.players;
-    playersList.innerHTML = playerItems.map(item => {
+    playersList.innerHTML = (trans.players || fallback.players).map(item => {
       const parts = item.split(" - ");
-      const name = parts[0];
-      const details = parts.slice(1).join(" - ");
-      return `<li><strong style="color:#00d9ff;">${escapeHtml(name)}</strong>: ${escapeHtml(details)}</li>`;
+      return `<li><strong style="color:#00d9ff;">${escapeHtml(parts[0])}</strong>: ${escapeHtml(parts.slice(1).join(" - "))}</li>`;
     }).join("");
   }
 
   const generalNewsList = document.getElementById("generalNewsList");
   if (generalNewsList) {
-    const genNews = trans.news || fallback.news;
-    generalNewsList.innerHTML = genNews.map(item => `<li>📰 ${escapeHtml(item)}</li>`).join("");
+    generalNewsList.innerHTML = (trans.news || fallback.news).map(item => `<li>📰 ${escapeHtml(item)}</li>`).join("");
   }
 
   const teamsList = document.getElementById("teamsList");
   if (teamsList) {
-    const teamItems = trans.teams || fallback.teams;
-    teamsList.innerHTML = teamItems.map(item => {
+    teamsList.innerHTML = (trans.teams || fallback.teams).map(item => {
       const colonIdx = item.indexOf(":");
       const teamName = colonIdx > -1 ? item.substring(0, colonIdx) : item;
       const rest = colonIdx > -1 ? item.substring(colonIdx + 1) : "";
@@ -1085,22 +1092,17 @@ export function setLanguage(lang) {
 
   const arenasList = document.getElementById("arenasList");
   if (arenasList) {
-    const arenaItems = trans.arenas || fallback.arenas;
-    arenasList.innerHTML = arenaItems.map(item => {
+    arenasList.innerHTML = (trans.arenas || fallback.arenas).map(item => {
       const text = item.text || item;
       const linkText = item.link || "Get Directions";
       const mapUrl = item.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`;
-      return `<li>
-        <span>${escapeHtml(text)}</span>
-        <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="margin-left: 8px;">📍 ${escapeHtml(linkText)}</a>
-      </li>`;
+      return `<li><span>${escapeHtml(text)}</span> <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="margin-left: 8px;">📍 ${escapeHtml(linkText)}</a></li>`;
     }).join("");
   }
 
   const storeList = document.getElementById("storeList");
   if (storeList) {
-    const storeItems = trans.store || fallback.store;
-    storeList.innerHTML = storeItems.map(item => `
+    storeList.innerHTML = (trans.store || fallback.store).map(item => `
       <div class="store-card">
         <div>
           <h4 style="margin:0 0 6px 0;">🏀 NBA Equipment</h4>
@@ -1112,8 +1114,7 @@ export function setLanguage(lang) {
 
   const contactsUl = document.getElementById("contactsList");
   if (contactsUl) {
-    const contactItems = trans.contacts || fallback.contacts;
-    contactsUl.innerHTML = contactItems.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+    contactsUl.innerHTML = (trans.contacts || fallback.contacts).map(item => `<li>${escapeHtml(item)}</li>`).join("");
   }
 
   updateTimeDisplay();
@@ -1122,13 +1123,12 @@ export function setLanguage(lang) {
 /* -----------------------------------------------------
  * 7. TIME ZONE CLOCK
  * ----------------------------------------------------- */
-export function updateTimeDisplay() {
+function updateTimeDisplay() {
   const select = document.getElementById("timeZoneSelect");
   const timeZone = select ? select.value : "America/New_York";
   const now = new Date();
-
   try {
-    const options = {
+    const formatted = new Intl.DateTimeFormat(currentLocale, {
       timeZone,
       weekday: "short",
       year: "numeric",
@@ -1138,12 +1138,10 @@ export function updateTimeDisplay() {
       minute: "2-digit",
       second: "2-digit",
       hour12: true
-    };
-    const formatted = new Intl.DateTimeFormat(currentLocale, options).format(now);
+    }).format(now);
     const clockEl = document.getElementById("currentTime");
     if (clockEl) {
-      const cleanTz = timeZone.replace(/_/g, " ");
-      clockEl.innerHTML = `🕒 <strong>${escapeHtml(formatted)}</strong> <span style="color:#94a3b8; font-size:13px;">(${escapeHtml(cleanTz)})</span>`;
+      clockEl.innerHTML = `🕒 <strong>${escapeHtml(formatted)}</strong> <span style="color:#94a3b8; font-size:13px;">(${escapeHtml(timeZone.replace(/_/g, " "))})</span>`;
     }
   } catch (err) {
     console.error("Time format error:", err);
@@ -1151,9 +1149,9 @@ export function updateTimeDisplay() {
 }
 
 /* -----------------------------------------------------
- * 8. GLOBAL SEARCH (XSS-SAFE)
+ * 8. GLOBAL SEARCH
  * ----------------------------------------------------- */
-export function executeSearch() {
+function executeSearch() {
   const searchInput = document.getElementById("searchInput");
   const resultsContainer = document.getElementById("searchResults");
   if (!searchInput || !resultsContainer) return;
@@ -1161,7 +1159,6 @@ export function executeSearch() {
   const rawQuery = searchInput.value.trim();
   const queryLower = rawQuery.toLowerCase();
   resultsContainer.innerHTML = "";
-
   if (!queryLower) {
     resultsContainer.style.display = "none";
     return;
@@ -1169,48 +1166,77 @@ export function executeSearch() {
 
   const results = [];
   const en = translations.en;
-
   (en.teams || []).forEach(team => {
-    if (team.toLowerCase().includes(queryLower)) {
-      results.push(`<p><strong>🛡️ Team:</strong> ${escapeHtml(team)}</p>`);
-    }
+    if (team.toLowerCase().includes(queryLower)) results.push(`<p><strong>🛡️ Team:</strong> ${escapeHtml(team)}</p>`);
   });
-
   (en.players || []).forEach(player => {
-    if (player.toLowerCase().includes(queryLower)) {
-      results.push(`<p><strong>⭐ Player:</strong> ${escapeHtml(player)}</p>`);
-    }
+    if (player.toLowerCase().includes(queryLower)) results.push(`<p><strong>⭐ Player:</strong> ${escapeHtml(player)}</p>`);
   });
-
   [...(en.todayNews || []), ...(en.news || [])].forEach(news => {
-    if (news.toLowerCase().includes(queryLower)) {
-      results.push(`<p><strong>📰 News:</strong> ${escapeHtml(news)}</p>`);
-    }
+    if (news.toLowerCase().includes(queryLower)) results.push(`<p><strong>📰 News:</strong> ${escapeHtml(news)}</p>`);
   });
-
   (en.arenas || []).forEach(arena => {
     const text = typeof arena === "object" ? arena.text : arena;
-    if (text.toLowerCase().includes(queryLower)) {
-      results.push(`<p><strong>🏟️ Arena:</strong> ${escapeHtml(text)}</p>`);
-    }
+    if (text.toLowerCase().includes(queryLower)) results.push(`<p><strong>🏟️ Arena:</strong> ${escapeHtml(text)}</p>`);
   });
 
   const safeQuery = escapeHtml(rawQuery);
   if (results.length > 0) {
     resultsContainer.innerHTML = `<h4 style="margin:0 0 10px 0; color:#fbbf24;">Found ${results.length} result(s) for "${safeQuery}":</h4>` + results.join("");
-    resultsContainer.style.display = "block";
   } else {
     resultsContainer.innerHTML = `<p style="color:#f87171;">No matching records found for "${safeQuery}". Try searching for 'Lakers', 'Curry', or 'Garden'.</p>`;
-    resultsContainer.style.display = "block";
   }
+  resultsContainer.style.display = "block";
 }
 
 /* -----------------------------------------------------
  * 9. UNIFIED AUTH HANDLERS
  * ----------------------------------------------------- */
-export function setupAuthListeners() {
-  const mode = getAuthMode();
-  const useLive = mode === "firebase" && liveFirebaseAvailable;
+let handleAuthChangeRef = null;
+let firebaseAuthBound = false;
+
+function refreshAuthModeBadge() {
+  const authModeIndicator = document.getElementById("authModeIndicator");
+  if (!authModeIndicator) return;
+  if (isLiveMode()) {
+    authModeIndicator.textContent = "● Live Firebase Cloud";
+    authModeIndicator.className = "auth-mode-badge live";
+  } else {
+    authModeIndicator.textContent = "⚡ Instant Sandbox Mode";
+    authModeIndicator.className = "auth-mode-badge demo";
+  }
+}
+
+function attachLiveFirebaseAuthObserver() {
+  if (!isLiveMode() || firebaseAuthBound || !handleAuthChangeRef) return;
+  firebaseAuthBound = true;
+  refreshAuthModeBadge();
+
+  const socialSignInStatus = document.getElementById("socialSignInStatus");
+  const setSocialSignInStatus = (message, state = "") => {
+    if (!socialSignInStatus) return;
+    socialSignInStatus.textContent = message;
+    socialSignInStatus.dataset.state = state;
+  };
+
+  fb.getRedirectResult(firebaseAuth)
+    .then(async (credential) => {
+      if (!credential?.user) return;
+      if (isUserBanned(credential.user.email)) {
+        await fb.signOut(firebaseAuth);
+        setSocialSignInStatus("This account is suspended and cannot sign in.", "error");
+        return;
+      }
+      setSocialSignInStatus(`Signed in as ${credential.user.displayName || credential.user.email}.`, "success");
+    })
+    .catch((error) => {
+      setSocialSignInStatus(getFirebaseErrorMessage(error), "error");
+    });
+
+  fb.onAuthStateChanged(firebaseAuth, handleAuthChangeRef);
+}
+
+function setupAuthListeners() {
   const socialSignInStatus = document.getElementById("socialSignInStatus");
   const setSocialSignInStatus = (message, state = "") => {
     if (!socialSignInStatus) return;
@@ -1230,33 +1256,7 @@ export function setupAuthListeners() {
   const regPasswordInput = document.getElementById("regPassword");
   const regConfirmPasswordInput = document.getElementById("regConfirmPassword");
 
-  if (useLive && firebaseAuth) {
-    getRedirectResult(firebaseAuth)
-      .then(async (credential) => {
-        if (!credential?.user) return;
-        if (isUserBanned(credential.user.email)) {
-          await signOut(firebaseAuth);
-          setSocialSignInStatus("This account is suspended and cannot sign in.", "error");
-          return;
-        }
-        setSocialSignInStatus(`Signed in as ${credential.user.displayName || credential.user.email}.`, "success");
-      })
-      .catch((error) => {
-        setSocialSignInStatus(getFirebaseErrorMessage(error), "error");
-        console.error("Social sign-in redirect failed:", error);
-      });
-  }
-
-  const authModeIndicator = document.getElementById("authModeIndicator");
-  if (authModeIndicator) {
-    if (useLive) {
-      authModeIndicator.textContent = "● Live Firebase Cloud";
-      authModeIndicator.className = "auth-mode-badge live";
-    } else {
-      authModeIndicator.textContent = "⚡ Instant Sandbox Mode";
-      authModeIndicator.className = "auth-mode-badge demo";
-    }
-  }
+  refreshAuthModeBadge();
 
   document.getElementById("showRegisterBtn")?.addEventListener("click", (e) => {
     e.preventDefault();
@@ -1282,24 +1282,38 @@ export function setupAuthListeners() {
     if (regConfirmPasswordInput) regConfirmPasswordInput.type = this.checked ? "text" : "password";
   });
 
-  const signInWithSocialProvider = async (provider, providerName) => {
+  document.getElementById("demoSignInBtn")?.addEventListener("click", async (e) => {
+    e.preventDefault();
+    clearAuthMessage();
+    setAuthMode("demo");
+    refreshAuthModeBadge();
+    const cred = await SandboxAuth.signInDemoFan();
+    showAuthMessage(`Signed in as ${cred.user.displayName} (Sandbox Demo)!`, true);
+    showToast("Signed in! You can now chat, post, vote, and edit your profile.", "success");
+  });
+
+  const signInWithSocialProvider = async (providerType, providerName) => {
     const button = document.querySelector(`[data-social-provider="${providerName.toLowerCase()}"]`);
-    if (!useLive || !firebaseAuth) {
+    if (!isLiveMode()) {
       setSocialSignInStatus(
-        `Connect Firebase and enable ${providerName} under Authentication > Sign-in method to use ${providerName} sign-in.`,
+        `Connect Firebase on http(s) and enable ${providerName} under Authentication > Sign-in method to use ${providerName} sign-in.`,
         "error"
       );
+      showToast(`Use email/password or 1-Click Demo Sign-In while offline/sandboxed.`, "error");
       return;
     }
+
+    const provider = providerType === "google" ? new fb.GoogleAuthProvider() : new fb.GithubAuthProvider();
+    if (providerType === "google") provider.setCustomParameters({ prompt: "select_account" });
 
     if (button) button.disabled = true;
     setSocialSignInStatus(`Connecting to ${providerName}…`);
     clearAuthMessage();
 
     try {
-      const credential = await signInWithPopup(firebaseAuth, provider);
+      const credential = await fb.signInWithPopup(firebaseAuth, provider);
       if (isUserBanned(credential.user.email)) {
-        await signOut(firebaseAuth);
+        await fb.signOut(firebaseAuth);
         setSocialSignInStatus("This account is suspended and cannot sign in.", "error");
         return;
       }
@@ -1313,49 +1327,33 @@ export function setupAuthListeners() {
       ) {
         setSocialSignInStatus("Popup unavailable. Redirecting to sign-in…");
         try {
-          await signInWithRedirect(firebaseAuth, provider);
+          await fb.signInWithRedirect(firebaseAuth, provider);
           return;
         } catch (redirectError) {
           signInError = redirectError;
         }
       }
       setSocialSignInStatus(getFirebaseErrorMessage(signInError), "error");
-      console.error(`${providerName} sign-in failed:`, signInError);
     } finally {
       if (button) button.disabled = false;
     }
   };
 
-  document.getElementById("googleSignInBtn")?.addEventListener("click", () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    void signInWithSocialProvider(provider, "Google");
-  });
-
-  document.getElementById("githubSignInBtn")?.addEventListener("click", () => {
-    void signInWithSocialProvider(new GithubAuthProvider(), "GitHub");
-  });
+  document.getElementById("googleSignInBtn")?.addEventListener("click", () => void signInWithSocialProvider("google", "Google"));
+  document.getElementById("githubSignInBtn")?.addEventListener("click", () => void signInWithSocialProvider("github", "GitHub"));
 
   document.getElementById("signInBtn")?.addEventListener("click", async (e) => {
     e.preventDefault();
     clearAuthMessage();
-
     const email = usernameInput?.value.trim();
     const password = passwordInput?.value;
-    if (!email || !password) {
-      showAuthMessage("Please enter your email and password.");
-      return;
-    }
-
-    if (isUserBanned(email)) {
-      showAuthMessage("🚫 Account Suspended: Your access has been revoked by Developer Administrator (madusha.cmec@gmail.com).", false);
-      return;
-    }
+    if (!email || !password) return showAuthMessage("Please enter your email and password.");
+    if (isUserBanned(email)) return showAuthMessage("🚫 Account Suspended by Developer Admin.", false);
 
     try {
       showAuthMessage("Verifying credentials...", true);
-      if (useLive && firebaseAuth) {
-        const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
+      if (isLiveMode()) {
+        const cred = await fb.signInWithEmailAndPassword(firebaseAuth, email, password);
         showAuthMessage(`Welcome back, ${cred.user.displayName || cred.user.email}!`, true);
       } else {
         const cred = await SandboxAuth.signIn(email, password);
@@ -1377,46 +1375,28 @@ export function setupAuthListeners() {
     const password = regPasswordInput?.value;
     const confirmPassword = regConfirmPasswordInput?.value;
 
-    if (!displayName || !email || !password || !confirmPassword) {
-      showAuthMessage("All registration fields are required.");
-      return;
-    }
-    if (isUserBanned(email)) {
-      showAuthMessage("🚫 Registration Blocked: This email address is suspended from NBA Hub.", false);
-      return;
-    }
-    if (!document.getElementById("regAgeVerification")?.checked) {
-      showAuthMessage("Age Verification Required: You must be 13+ years old to join.");
-      return;
-    }
-    if (!document.getElementById("regSafetyOath")?.checked) {
-      showAuthMessage("Safety Verification Required: Please accept the sportsmanship & anti-harassment oath.");
-      return;
-    }
+    if (!displayName || !email || !password || !confirmPassword) return showAuthMessage("All registration fields are required.");
+    if (isUserBanned(email)) return showAuthMessage("🚫 Registration Blocked: This email address is suspended.", false);
+    if (!document.getElementById("regAgeVerification")?.checked) return showAuthMessage("Age Verification Required: You must be 13+ years old.");
+    if (!document.getElementById("regSafetyOath")?.checked) return showAuthMessage("Safety Verification Required: Please accept the safety oath.");
+
     const captchaValue = parseInt(document.getElementById("regCaptchaAnswer")?.value.trim(), 10);
     if (Number.isNaN(captchaValue) || captchaValue !== regCaptchaSolution) {
-      showAuthMessage("Bot Verification Failed: Please solve the security math check correctly.");
       refreshRegCaptcha();
-      return;
+      return showAuthMessage("Bot Verification Failed: Please solve the security math check correctly.");
     }
-    if (password.length < 6) {
-      showAuthMessage("Password must have at least 6 characters.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      showAuthMessage("Passwords do not match.");
-      return;
-    }
+    if (password.length < 6) return showAuthMessage("Password must have at least 6 characters.");
+    if (password !== confirmPassword) return showAuthMessage("Passwords do not match.");
 
     try {
       showAuthMessage("Creating verified NBA Member profile...", true);
       let createdUser = null;
-      if (useLive && firebaseAuth) {
-        const userCred = await createUserWithEmailAndPassword(firebaseAuth, email, password);
-        await updateProfile(userCred.user, { displayName });
+      if (isLiveMode()) {
+        const userCred = await fb.createUserWithEmailAndPassword(firebaseAuth, email, password);
+        await fb.updateProfile(userCred.user, { displayName });
         createdUser = userCred.user;
         try {
-          await sendEmailVerification(userCred.user);
+          await fb.sendEmailVerification(userCred.user);
           showAuthMessage(`Account verified & created! Verification link sent to ${email}.`, true);
         } catch {
           showAuthMessage(`Account verified & created! Welcome to NBA Hub.`, true);
@@ -1428,11 +1408,7 @@ export function setupAuthListeners() {
       }
 
       if (createdUser) {
-        saveUserProfileMeta(createdUser.uid, {
-          ageVerified: true,
-          safetyVerified: true,
-          favoriteTeam: "All-NBA / League Fan"
-        });
+        saveUserProfileMeta(createdUser.uid, { ageVerified: true, safetyVerified: true, favoriteTeam: "All-NBA / League Fan" });
       }
       if (regPasswordInput) regPasswordInput.value = "";
       if (regConfirmPasswordInput) regConfirmPasswordInput.value = "";
@@ -1440,34 +1416,21 @@ export function setupAuthListeners() {
     } catch (error) {
       const errCode = error?.code || "";
       const errMsg = error?.message || "";
-      const isAlreadyInUse = errCode === "auth/email-already-in-use"
-        || errMsg.toLowerCase().includes("already registered")
-        || errMsg.toLowerCase().includes("already-in-use");
-      const isKeyError = errMsg.toLowerCase().includes("api-key");
-
+      const isAlreadyInUse = errCode === "auth/email-already-in-use" || errMsg.toLowerCase().includes("already registered");
       if (isAlreadyInUse) {
-        showAuthMessage(
-          "⚠️ This email address is already registered to an NBA Hub member account.",
-          false,
-          false,
-          {
-            id: "quickSwitchToSignInFromRegBtn",
-            label: "🔑 Sign In Instead",
-            onClick: () => {
-              clearAuthMessage();
-              if (registerForm) registerForm.style.display = "none";
-              if (loginForm) loginForm.style.display = "block";
-              if (usernameInput) usernameInput.value = email;
-              if (passwordInput) {
-                passwordInput.value = "";
-                passwordInput.focus();
-              }
-              showAuthMessage(`Please enter your password for ${email} to sign in.`, true);
-            }
+        showAuthMessage("⚠️ This email address is already registered.", false, false, {
+          id: "quickSwitchToSignInFromRegBtn",
+          label: "🔑 Sign In Instead",
+          onClick: () => {
+            clearAuthMessage();
+            if (registerForm) registerForm.style.display = "none";
+            if (loginForm) loginForm.style.display = "block";
+            if (usernameInput) usernameInput.value = email;
+            if (passwordInput) { passwordInput.value = ""; passwordInput.focus(); }
           }
-        );
+        });
       } else {
-        showAuthMessage(getFirebaseErrorMessage(error), false, isKeyError);
+        showAuthMessage(getFirebaseErrorMessage(error), false, errMsg.toLowerCase().includes("api-key"));
       }
       refreshRegCaptcha();
     }
@@ -1477,14 +1440,11 @@ export function setupAuthListeners() {
     e.preventDefault();
     clearAuthMessage();
     const email = usernameInput?.value.trim();
-    if (!email) {
-      showAuthMessage("Please enter your email in the field above to receive a password reset link.");
-      return;
-    }
+    if (!email) return showAuthMessage("Please enter your email in the field above to receive a password reset link.");
     try {
-      if (useLive && firebaseAuth) {
-        await sendPasswordResetEmail(firebaseAuth, email);
-        showAuthMessage(`Password reset link dispatched to ${email}. Check your inbox.`, true);
+      if (isLiveMode()) {
+        await fb.sendPasswordResetEmail(firebaseAuth, email);
+        showAuthMessage(`Password reset link dispatched to ${email}.`, true);
       } else {
         await SandboxAuth.resetPassword(email);
         showAuthMessage(`Demo password reset sent! (Password unchanged in demo)`, true);
@@ -1498,7 +1458,7 @@ export function setupAuthListeners() {
     e.preventDefault();
     clearAuthMessage();
     try {
-      if (useLive && firebaseAuth) await signOut(firebaseAuth);
+      if (isLiveMode()) await fb.signOut(firebaseAuth);
       else await SandboxAuth.signOut();
       showAuthMessage("Successfully signed out.", true);
     } catch (error) {
@@ -1509,12 +1469,12 @@ export function setupAuthListeners() {
   document.getElementById("resendVerificationBtn")?.addEventListener("click", async (e) => {
     e.preventDefault();
     clearAuthMessage();
-    if (useLive && firebaseAuth) {
+    if (isLiveMode()) {
       const user = firebaseAuth.currentUser;
       if (!user) return showAuthMessage("Please sign in first.");
       if (user.emailVerified) return showAuthMessage("Email is already verified!", true);
       try {
-        await sendEmailVerification(user);
+        await fb.sendEmailVerification(user);
         showAuthMessage(`Verification email sent again to ${user.email}!`, true);
       } catch (err) {
         showAuthMessage(getFirebaseErrorMessage(err), false);
@@ -1554,17 +1514,12 @@ export function setupAuthListeners() {
     }
   });
 
-  cancelEditProfileBtn?.addEventListener("click", () => {
-    if (editProfileForm) editProfileForm.style.display = "none";
-  });
+  cancelEditProfileBtn?.addEventListener("click", () => { if (editProfileForm) editProfileForm.style.display = "none"; });
 
   avatarUploadInput?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      alert("Please choose an image file (PNG, JPG, WebP, GIF).");
-      return;
-    }
+    if (!file.type.startsWith("image/")) return showToast("Please choose an image file.", "error");
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target.result;
@@ -1610,35 +1565,23 @@ export function setupAuthListeners() {
     const bio = editBio?.value.trim() || "";
 
     try {
-      if (profileUpdateMsg) {
-        profileUpdateMsg.style.display = "block";
-        profileUpdateMsg.className = "auth-feedback";
-        profileUpdateMsg.style.color = "#00d9ff";
-        profileUpdateMsg.textContent = "Saving profile changes...";
-      }
-
       saveUserProfileMeta(currentUser.uid, { favoriteTeam: favTeam, bio, photoURL });
-
-      if (useLive && firebaseAuth?.currentUser) {
-        await updateProfile(firebaseAuth.currentUser, {
-          displayName: newName,
-          photoURL: photoURL || null
-        });
+      if (isLiveMode() && firebaseAuth?.currentUser) {
+        await fb.updateProfile(firebaseAuth.currentUser, { displayName: newName, photoURL: photoURL || null });
         handleAuthChange(firebaseAuth.currentUser);
       } else {
         await SandboxAuth.updateProfile({ displayName: newName, photoURL: photoURL || null });
         handleAuthChange(SandboxAuth.getCurrentUser());
       }
-
       if (profileUpdateMsg) {
+        profileUpdateMsg.style.display = "block";
         profileUpdateMsg.className = "auth-feedback success";
-        profileUpdateMsg.textContent = "✓ Profile updated successfully! Changes saved.";
+        profileUpdateMsg.textContent = "✓ Profile updated successfully!";
       }
-      setTimeout(() => {
-        if (editProfileForm) editProfileForm.style.display = "none";
-      }, 1400);
+      setTimeout(() => { if (editProfileForm) editProfileForm.style.display = "none"; }, 1200);
     } catch (err) {
       if (profileUpdateMsg) {
+        profileUpdateMsg.style.display = "block";
         profileUpdateMsg.className = "auth-feedback error";
         profileUpdateMsg.textContent = "Failed to update profile: " + (err.message || err);
       }
@@ -1646,7 +1589,10 @@ export function setupAuthListeners() {
   });
 
   const handleAuthChange = async (user) => {
+    const live = isLiveMode();
     updateOnlinePresence(user);
+    refreshAuthModeBadge();
+
     const authStatusBadge = document.getElementById("authStatusBadge");
     const adminSection = document.getElementById("adminPanelSection");
     const jsonSection = document.getElementById("jsonManagerSection");
@@ -1660,22 +1606,19 @@ export function setupAuthListeners() {
     const clearChatBtn = document.getElementById("clearChatAdminBtn");
     const chatAuthPrompt = document.getElementById("chatAuthPrompt");
     const chatInput = document.getElementById("chatMessageInput");
-    const sendChatBtn = document.getElementById("sendChatBtn");
     const assistantAccessStatus = document.getElementById("assistantAccessStatus");
     const assistantEngineBadge = document.getElementById("assistantEngineBadge");
-    const canUseCloudAI = useLive && !!user;
+    const canUseCloudAI = live && !!user;
 
     if (assistantAccessStatus) {
       assistantAccessStatus.textContent = canUseCloudAI
         ? "Cloud AI + Fusion Hybrid Ready — ask anything!"
         : "Fusion Hybrid AI Ready (works in Guest, Demo & Offline modes) — ask anything!";
     }
-    if (assistantEngineBadge) {
-      assistantEngineBadge.textContent = canUseCloudAI ? "Cloud + Hybrid" : "Fusion Hybrid";
-    }
+    if (assistantEngineBadge) assistantEngineBadge.textContent = canUseCloudAI ? "Cloud + Hybrid" : "Fusion Hybrid";
 
     if (user) {
-      updateMemberCount(user, useLive);
+      updateMemberCount(user, live);
       if (loginForm) loginForm.style.display = "none";
       if (registerForm) registerForm.style.display = "none";
       if (profileCard) profileCard.style.display = "block";
@@ -1731,7 +1674,7 @@ export function setupAuthListeners() {
 
       if (resendBtn) {
         resendBtn.style.display = user.emailVerified ? "none" : "inline-flex";
-        resendBtn.textContent = useLive ? "✉️ Resend Verification Email" : "✓ Mark Verified (Demo)";
+        resendBtn.textContent = live ? "✉️ Resend Verification Email" : "✓ Mark Verified (Demo)";
       }
 
       const isDev = await isDevWithQuestions(user);
@@ -1753,19 +1696,14 @@ export function setupAuthListeners() {
       }
 
       if (chatAuthPrompt) chatAuthPrompt.style.display = "none";
-      if (chatInput) {
-        chatInput.disabled = false;
-        chatInput.placeholder = "Type a live chat message (e.g. 'Curry from half-court!')...";
-      }
-      if (sendChatBtn) sendChatBtn.disabled = false;
-
+      if (chatInput) chatInput.placeholder = "Type a live chat message (e.g. 'Curry from half-court!')...";
       if (authStatusBadge) {
         authStatusBadge.textContent = isDev ? "👑 Dev Admin" : "● Authenticated";
         authStatusBadge.style.color = isDev ? "#ffd700" : "#4ade80";
         authStatusBadge.style.borderColor = isDev ? "#ffd700" : "#4ade80";
       }
     } else {
-      updateMemberCount(null, useLive);
+      updateMemberCount(null, live);
       if (profileCard) profileCard.style.display = "none";
       if (registerForm) registerForm.style.display = "none";
       if (loginForm) loginForm.style.display = "block";
@@ -1783,12 +1721,7 @@ export function setupAuthListeners() {
       if (clearChatBtn) clearChatBtn.style.display = "none";
 
       if (chatAuthPrompt) chatAuthPrompt.style.display = "block";
-      if (chatInput) {
-        chatInput.disabled = true;
-        chatInput.placeholder = "Please sign in above to join and send messages...";
-      }
-      if (sendChatBtn) sendChatBtn.disabled = true;
-
+      if (chatInput) chatInput.placeholder = "Sign in above (or click 1-Click Demo Sign-In) to send messages...";
       if (authStatusBadge) {
         authStatusBadge.textContent = "○ Guest Mode";
         authStatusBadge.style.color = "#9aa3be";
@@ -1801,20 +1734,15 @@ export function setupAuthListeners() {
     renderChatMessages();
   };
 
-  if (useLive && firebaseAuth) {
-    onAuthStateChanged(firebaseAuth, handleAuthChange);
-  } else {
-    SandboxAuth.onAuthStateChanged(handleAuthChange);
-  }
+  handleAuthChangeRef = handleAuthChange;
+  SandboxAuth.onAuthStateChanged(handleAuthChange);
 
   document.addEventListener("visibilitychange", async () => {
-    if (!document.hidden && useLive && firebaseAuth?.currentUser) {
+    if (!document.hidden && isLiveMode() && firebaseAuth?.currentUser) {
       try {
         await firebaseAuth.currentUser.reload();
         handleAuthChange(firebaseAuth.currentUser);
-      } catch (e) {
-        console.warn("Could not reload Firebase user:", e);
-      }
+      } catch {}
     }
   });
 }
@@ -1822,7 +1750,7 @@ export function setupAuthListeners() {
 /* -----------------------------------------------------
  * 10. FIREBASE CONFIG MODAL
  * ----------------------------------------------------- */
-export function setupConfigModal() {
+function setupConfigModal() {
   const modal = document.getElementById("firebaseConfigModal");
   const openBtn = document.getElementById("openConfigBtn");
   const closeBtn = document.getElementById("closeConfigBtn");
@@ -1839,16 +1767,11 @@ export function setupConfigModal() {
       if (!command) return;
       try {
         await navigator.clipboard.writeText(command);
-        button.title = "Copied";
-        button.setAttribute("aria-label", "Command copied");
         button.querySelector("span").textContent = "✓";
-        window.setTimeout(() => {
-          button.title = "Copy command";
-          button.setAttribute("aria-label", `Copy ${command} command`);
-          button.querySelector("span").textContent = "▣";
-        }, 1400);
+        showToast(`Copied: ${command}`, "success");
+        setTimeout(() => { button.querySelector("span").textContent = "▣"; }, 1400);
       } catch {
-        alert(`Copy this command: ${command}`);
+        showToast(`Copy this command: ${command}`);
       }
     });
   });
@@ -1864,23 +1787,26 @@ export function setupConfigModal() {
 
   switchToDemoBtn?.addEventListener("click", () => {
     setAuthMode("demo");
-    alert("Switched to Instant Sandbox Mode!");
-    window.location.reload();
+    modal.style.display = "none";
+    refreshAuthModeBadge();
+    showToast("Switched to Instant Sandbox Mode!", "success");
+    if (handleAuthChangeRef) handleAuthChangeRef(SandboxAuth.getCurrentUser());
   });
 
   saveBtn?.addEventListener("click", () => {
     const val = configTextarea?.value.trim() || "";
-    if (!val) return alert("Please paste your Firebase configuration JSON.");
+    if (!val) return showToast("Please paste your Firebase configuration JSON.", "error");
     try {
       const parsed = JSON.parse(val);
       if (!parsed.apiKey || parsed.apiKey.includes("Dummy") || parsed.apiKey.includes("YOUR_")) {
-        return alert("Please provide a real Firebase API key (starts with 'AIzaSy...').");
+        return showToast("Please provide a real Firebase API key (starts with 'AIzaSy...').", "error");
       }
       saveFirebaseConfig(parsed);
-      alert("Firebase web config saved for this browser.");
-      window.location.reload();
+      modal.style.display = "none";
+      showToast("Firebase config saved! Reloading...", "success");
+      setTimeout(() => window.location.reload(), 600);
     } catch (err) {
-      alert("Invalid JSON format: " + err.message);
+      showToast("Invalid JSON format: " + err.message, "error");
     }
   });
 }
@@ -1888,7 +1814,7 @@ export function setupConfigModal() {
 /* -----------------------------------------------------
  * 11. JSON DATA & CONFIGURATION MANAGER
  * ----------------------------------------------------- */
-export function setupJsonManager() {
+function setupJsonManager() {
   const fileInput = document.getElementById("jsonFileInput");
   const textInput = document.getElementById("jsonTextInput");
   const loadBtn = document.getElementById("loadJsonBtn");
@@ -1896,7 +1822,6 @@ export function setupJsonManager() {
   const sampleNbaBtn = document.getElementById("loadSampleNbaBtn");
   const resultDiv = document.getElementById("result");
   const previewPre = document.getElementById("jsonPreview");
-
   if (!resultDiv) return;
 
   function showJsonStatus(message, isSuccess = true) {
@@ -1910,27 +1835,22 @@ export function setupJsonManager() {
 
   function setPreview(data) {
     if (!previewPre) return;
-    try {
-      previewPre.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-    } catch {
-      previewPre.textContent = String(data);
-    }
+    try { previewPre.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2); }
+    catch { previewPre.textContent = String(data); }
   }
 
   function applyParsedJson(data) {
     setPreview(data);
-
     if (data.apiKey || data.projectId) {
       if (!data.apiKey || data.apiKey.includes("YOUR_") || data.apiKey.includes("Dummy")) {
-        showJsonStatus("Detected Firebase Config with placeholder apiKey. Paste your real Firebase API key to connect live.", false);
+        showJsonStatus("Detected placeholder Firebase Config. Paste your real Firebase API key to connect live.", false);
       } else {
         saveFirebaseConfig(data);
-        showJsonStatus("Firebase Configuration saved! Refreshing to activate Live Firebase...", true);
+        showJsonStatus("Firebase Configuration saved! Refreshing...", true);
         setTimeout(() => window.location.reload(), 1200);
         return;
       }
     }
-
     if (data.teams || data.players || data.todayNews || data.translations) {
       const customData = data.translations?.en || data;
       if (customData.teams) translations.en.teams = customData.teams;
@@ -1940,22 +1860,17 @@ export function setupJsonManager() {
       if (customData.arenas) translations.en.arenas = customData.arenas;
       if (customData.store) translations.en.store = customData.store;
       if (customData.contacts) translations.en.contacts = customData.contacts;
-
       setLanguage(currentLocale || "en");
       showJsonStatus(`NBA Dataset loaded! Teams: ${customData.teams?.length || 0}, Players: ${customData.players?.length || 0}.`, true);
       return;
     }
-
     showJsonStatus("Valid JSON parsed. See preview below.", true);
   }
 
   fileInput?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name.endsWith(".json")) {
-      showJsonStatus("Please select a valid .json file.", false);
-      return;
-    }
+    if (!file.name.endsWith(".json")) return showJsonStatus("Please select a valid .json file.", false);
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
@@ -1966,18 +1881,14 @@ export function setupJsonManager() {
         showJsonStatus("Failed to parse JSON file: " + err.message, false);
       }
     };
-    reader.onerror = () => showJsonStatus("Error reading the selected file.", false);
     reader.readAsText(file);
   });
 
   loadBtn?.addEventListener("click", () => {
     const raw = textInput?.value.trim();
     if (!raw) return showJsonStatus("Please paste JSON text or select a .json file first.", false);
-    try {
-      applyParsedJson(JSON.parse(raw));
-    } catch (err) {
-      showJsonStatus("Invalid JSON syntax: " + err.message, false);
-    }
+    try { applyParsedJson(JSON.parse(raw)); }
+    catch (err) { showJsonStatus("Invalid JSON syntax: " + err.message, false); }
   });
 
   sampleFirebaseBtn?.addEventListener("click", () => {
@@ -2008,25 +1919,25 @@ export function setupJsonManager() {
 /* -----------------------------------------------------
  * 11.5. NICKNAMES, HONORARY TITLES, REPORTS & BANS
  * ----------------------------------------------------- */
-var NICKNAMES_STORAGE_KEY = "nba_assigned_nicknames_v2";
-var BANNED_USERS_STORAGE_KEY = "nba_banned_users_v2";
-var REPORT_STORAGE_KEY = "nba_hub_member_reports_v1";
+const NICKNAMES_STORAGE_KEY = "nba_assigned_nicknames_v2";
+const BANNED_USERS_STORAGE_KEY = "nba_banned_users_v2";
+const REPORT_STORAGE_KEY = "nba_hub_member_reports_v1";
 
-var DEFAULT_NICKNAMES = {
+const DEFAULT_NICKNAMES = {
   "curryfan@dubnation.com": { nickname: "The Chef", badge: "🎯 Splash King", assignedBy: DEV_ADMIN_EMAIL, date: "Nov 6, 2026" },
   "marcus@bostonfan.com": { nickname: "Shamrock Defender", badge: "☘️ Banner 18", assignedBy: DEV_ADMIN_EMAIL, date: "Nov 6, 2026" },
   "jordan@nbafan.com": { nickname: "Air Heir", badge: "🏆 Hall of Fame", assignedBy: DEV_ADMIN_EMAIL, date: "Nov 6, 2026" }
 };
 
-var DEFAULT_BANNED_USERS = {
+const DEFAULT_BANNED_USERS = {
   "troll@spambot.net": { email: "troll@spambot.net", reason: "Automated Bot / Spam Messages", bannedAt: "Nov 6, 2026", bannedBy: DEV_ADMIN_EMAIL }
 };
 
-export function getAssignedNicknames() {
+function getAssignedNicknames() {
   try {
-    const raw = localStorage.getItem(NICKNAMES_STORAGE_KEY);
+    const raw = safeStorage.getItem(NICKNAMES_STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(DEFAULT_NICKNAMES));
+      safeStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(DEFAULT_NICKNAMES));
       return { ...DEFAULT_NICKNAMES };
     }
     return JSON.parse(raw);
@@ -2035,21 +1946,20 @@ export function getAssignedNicknames() {
   }
 }
 
-export function saveAssignedNicknames(nicknames) {
-  localStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(nicknames));
+function saveAssignedNicknames(nicknames) {
+  safeStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(nicknames));
 }
 
-export function getUserNicknameData(emailOrName) {
+function getUserNicknameData(emailOrName) {
   if (!emailOrName) return null;
-  const list = getAssignedNicknames();
-  return list[String(emailOrName).toLowerCase().trim()] || null;
+  return getAssignedNicknames()[String(emailOrName).toLowerCase().trim()] || null;
 }
 
-export function getBannedUsers() {
+function getBannedUsers() {
   try {
-    const raw = localStorage.getItem(BANNED_USERS_STORAGE_KEY);
+    const raw = safeStorage.getItem(BANNED_USERS_STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(DEFAULT_BANNED_USERS));
+      safeStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(DEFAULT_BANNED_USERS));
       return { ...DEFAULT_BANNED_USERS };
     }
     return JSON.parse(raw);
@@ -2058,13 +1968,13 @@ export function getBannedUsers() {
   }
 }
 
-export function saveBannedUsers(bannedMap) {
-  localStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(bannedMap));
+function saveBannedUsers(bannedMap) {
+  safeStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(bannedMap));
 }
 
-export function getMemberReports() {
+function getMemberReports() {
   try {
-    const reports = JSON.parse(localStorage.getItem(REPORT_STORAGE_KEY) || "[]");
+    const reports = JSON.parse(safeStorage.getItem(REPORT_STORAGE_KEY) || "[]");
     return Array.isArray(reports) ? reports : [];
   } catch {
     return [];
@@ -2072,7 +1982,7 @@ export function getMemberReports() {
 }
 
 function saveMemberReports(reports) {
-  localStorage.setItem(REPORT_STORAGE_KEY, JSON.stringify(reports));
+  safeStorage.setItem(REPORT_STORAGE_KEY, JSON.stringify(reports));
 }
 
 function getReportTarget(type, id, parentId) {
@@ -2092,21 +2002,21 @@ function getReportTarget(type, id, parentId) {
   return null;
 }
 
-export function submitMemberReport(type, id, parentId = "") {
+function submitMemberReport(type, id, parentId = "") {
   const currentUser = getActiveUser();
-  if (!currentUser) return alert("Please sign in before submitting a report.");
-  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return alert("Suspended accounts cannot submit reports.");
+  if (!currentUser) return showToast("Please sign in above before submitting a report.", "error");
+  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("Suspended accounts cannot submit reports.", "error");
 
   const target = getReportTarget(type, id, parentId);
-  if (!target?.email) return alert("This content is no longer available to report.");
-  if (target.email.toLowerCase() === String(currentUser.email || "").toLowerCase()) return alert("You cannot report your own content.");
+  if (!target?.email) return showToast("This content is no longer available to report.", "error");
+  if (target.email.toLowerCase() === String(currentUser.email || "").toLowerCase()) return showToast("You cannot report your own content.", "error");
 
-  const reason = prompt("Why are you reporting this content? Please describe the concern:", "Harassment or abusive content");
+  const reason = prompt("Why are you reporting this content?", "Harassment or abusive content");
   if (!reason || !reason.trim()) return;
   const reports = getMemberReports();
   const reporterId = currentUser.uid || currentUser.email;
   if (reports.some(r => r.contentType === type && r.contentId === id && r.parentId === parentId && r.reporterId === reporterId && r.status === "open")) {
-    return alert("You have already reported this content.");
+    return showToast("You have already reported this content.", "error");
   }
 
   reports.unshift({
@@ -2124,26 +2034,23 @@ export function submitMemberReport(type, id, parentId = "") {
     status: "open"
   });
   saveMemberReports(reports.slice(0, 500));
-  alert("Report saved in this browser.");
+  showToast("Report saved in this browser.", "success");
   renderAdminReports();
 }
 
-export function isUserBanned(emailOrUid) {
+function isUserBanned(emailOrUid) {
   if (!emailOrUid) return false;
   const clean = String(emailOrUid).toLowerCase().trim();
   if (clean === DEV_ADMIN_EMAIL.toLowerCase()) return false;
   return !!getBannedUsers()[clean];
 }
 
-export function banUser(targetEmail, reason = "Community guidelines violation") {
+function banUser(targetEmail, reason = "Community guidelines violation") {
   const currentUser = getActiveUser();
-  if (!isDevAdmin(currentUser)) {
-    alert("Permission Denied: Only the Developer Admin can ban members.");
-    return false;
-  }
+  if (!isDevAdmin(currentUser)) return showToast("Permission Denied: Dev Admin only.", "error"), false;
   const clean = String(targetEmail).toLowerCase().trim();
-  if (!clean) return alert("Please specify a valid member email or user ID."), false;
-  if (clean === DEV_ADMIN_EMAIL.toLowerCase()) return alert("Lead Developer Admin cannot be banned!"), false;
+  if (!clean) return showToast("Specify a valid member email or ID.", "error"), false;
+  if (clean === DEV_ADMIN_EMAIL.toLowerCase()) return showToast("Lead Developer Admin cannot be banned!", "error"), false;
 
   const banned = getBannedUsers();
   banned[clean] = {
@@ -2158,14 +2065,14 @@ export function banUser(targetEmail, reason = "Community guidelines violation") 
   renderChatMessages();
 
   if (currentUser && (currentUser.email?.toLowerCase() === clean || currentUser.uid === clean)) {
-    if (getAuthMode() === "firebase" && liveFirebaseAvailable && firebaseAuth) signOut(firebaseAuth);
+    if (isLiveMode()) fb.signOut(firebaseAuth);
     else SandboxAuth.signOut();
   }
   return true;
 }
 
-export function unbanUser(targetEmail) {
-  if (!isDevAdmin(getActiveUser())) return alert("Permission Denied: Only Developer Admin can unban members."), false;
+function unbanUser(targetEmail) {
+  if (!isDevAdmin(getActiveUser())) return showToast("Permission Denied: Dev Admin only.", "error"), false;
   const clean = String(targetEmail).toLowerCase().trim();
   const banned = getBannedUsers();
   delete banned[clean];
@@ -2176,7 +2083,7 @@ export function unbanUser(targetEmail) {
   return true;
 }
 
-export function renderUserBadgeAndNickname(email, rawName) {
+function renderUserBadgeAndNickname(email, rawName) {
   const safeName = escapeHtml(rawName || "NBA Fan");
   const nickData = getUserNicknameData(email) || getUserNicknameData(rawName);
   const banned = isUserBanned(email) || isUserBanned(rawName);
@@ -2192,14 +2099,14 @@ export function renderUserBadgeAndNickname(email, rawName) {
 /* -----------------------------------------------------
  * 12. LIVE FAN ARENA CHAT SYSTEM
  * ----------------------------------------------------- */
-var CHAT_STORAGE_KEY = "nba_hub_live_chat_v3";
+const CHAT_STORAGE_KEY = "nba_hub_live_chat_v3";
 let liveChatMessages = [];
 let unsubscribeChatMessages = null;
 let chatSubscriptionUserId = null;
 let cloudChatConnected = false;
 
 function isCloudChatEnabled() {
-  return getAuthMode() === "firebase" && liveFirebaseAvailable && !!firestoreDb;
+  return isLiveMode() && !!firestoreDb;
 }
 
 function setChatConnectionStatus(message, state = "") {
@@ -2218,7 +2125,7 @@ function syncLiveChatSubscription(user) {
     cloudChatConnected = false;
     liveChatMessages = [];
     setChatConnectionStatus(
-      isCloudChatEnabled() ? "Sign in with Firebase to join the shared live chat." : "Sandbox Local Chat Active (sign in with Firebase for cloud sync)."
+      isCloudChatEnabled() ? "Sign in with Firebase to join the shared live chat." : "Sandbox Local Chat Active (use 1-Click Demo Sign-In above to chat!)."
     );
     renderChatMessages();
     updateAdminStats();
@@ -2232,8 +2139,8 @@ function syncLiveChatSubscription(user) {
   liveChatMessages = [];
   setChatConnectionStatus("Connecting to the shared live chat...");
 
-  const messagesQuery = query(collection(firestoreDb, "chatMessages"), orderBy("createdAt", "desc"), limit(150));
-  unsubscribeChatMessages = onSnapshot(messagesQuery, (snapshot) => {
+  const messagesQuery = fb.query(fb.collection(firestoreDb, "chatMessages"), fb.orderBy("createdAt", "desc"), fb.limit(150));
+  unsubscribeChatMessages = fb.onSnapshot(messagesQuery, (snapshot) => {
     liveChatMessages = snapshot.docs
       .map((messageDoc) => {
         const data = messageDoc.data();
@@ -2257,7 +2164,7 @@ function syncLiveChatSubscription(user) {
   });
 }
 
-var DEFAULT_CHAT_MESSAGES = [
+const DEFAULT_CHAT_MESSAGES = [
   {
     id: "msg_1",
     authorName: "Marcus (Celtics Fan)",
@@ -2293,12 +2200,12 @@ var DEFAULT_CHAT_MESSAGES = [
   }
 ];
 
-export function getChatMessages() {
+function getChatMessages() {
   if (isCloudChatEnabled() && firebaseAuth?.currentUser) return liveChatMessages;
   try {
-    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+    const raw = safeStorage.getItem(CHAT_STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(DEFAULT_CHAT_MESSAGES));
+      safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(DEFAULT_CHAT_MESSAGES));
       return DEFAULT_CHAT_MESSAGES;
     }
     return JSON.parse(raw);
@@ -2307,13 +2214,13 @@ export function getChatMessages() {
   }
 }
 
-export function saveChatMessages(messages) {
-  localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
+function saveChatMessages(messages) {
+  safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
 }
 
 let activeChatAttachedImage = null;
 
-export function renderChatMessages() {
+function renderChatMessages() {
   const container = document.getElementById("liveChatMessages");
   if (!container) return;
 
@@ -2325,7 +2232,6 @@ export function renderChatMessages() {
     container.innerHTML = `<div style="text-align: center; color: #9aa3be; font-size: 13px; margin: auto;">Connecting to the shared chat...</div>`;
     return;
   }
-
   if (messages.length === 0) {
     container.innerHTML = `<div style="text-align: center; color: #9aa3be; font-size: 13px; margin: auto;">No messages in chat yet. Be the first to say hello! 🏀</div>`;
     return;
@@ -2344,10 +2250,10 @@ export function renderChatMessages() {
       : escapeHtml(avatarVal);
 
     const quickNickBtn = (isDev && msg.email && msg.email.toLowerCase() !== DEV_ADMIN_EMAIL.toLowerCase())
-      ? `<button class="dev-quick-chat-nick-btn" data-email="${escapeHtml(msg.email)}" data-name="${escapeHtml(msg.authorName)}" style="background:rgba(255,215,0,0.15); border:1px solid rgba(255,215,0,0.4); color:#ffd700; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Bestow honorary nickname">🏷️</button>`
+      ? `<button type="button" class="dev-quick-chat-nick-btn" data-email="${escapeHtml(msg.email)}" data-name="${escapeHtml(msg.authorName)}" style="background:rgba(255,215,0,0.15); border:1px solid rgba(255,215,0,0.4); color:#ffd700; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Bestow honorary nickname">🏷️</button>`
       : "";
     const quickBanBtn = (isDev && msg.email && msg.email.toLowerCase() !== DEV_ADMIN_EMAIL.toLowerCase())
-      ? `<button class="dev-quick-chat-ban-btn" data-email="${escapeHtml(msg.email)}" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Ban member">🚫</button>`
+      ? `<button type="button" class="dev-quick-chat-ban-btn" data-email="${escapeHtml(msg.email)}" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Ban member">🚫</button>`
       : "";
 
     return `
@@ -2362,7 +2268,7 @@ export function renderChatMessages() {
             ${quickNickBtn}
             ${quickBanBtn}
             ${currentUser && !isOwner && msg.email ? `<button type="button" class="report-chat-btn" data-id="${escapeHtml(msg.id)}" style="background:none; border:1px solid #facc15; color:#facc15; border-radius:4px; cursor:pointer; font-size:10px; padding:1px 5px;" title="Report message">🚩 Report</button>` : ""}
-            ${canDelete ? `<button class="delete-chat-btn" data-id="${escapeHtml(msg.id)}" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:11px; padding:0 4px;" title="Delete message">✕</button>` : ""}
+            ${canDelete ? `<button type="button" class="delete-chat-btn" data-id="${escapeHtml(msg.id)}" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:11px; padding:0 4px;" title="Delete message">✕</button>` : ""}
           </div>
           <div class="chat-msg-text">${escapeHtml(msg.text)}</div>
           ${imageHtml}
@@ -2370,36 +2276,35 @@ export function renderChatMessages() {
       </div>`;
   }).join("");
 
-  container.querySelectorAll(".report-chat-btn").forEach(btn => {
-    btn.addEventListener("click", () => submitMemberReport("chat", btn.getAttribute("data-id")));
-  });
-  container.querySelectorAll(".delete-chat-btn").forEach(btn => {
-    btn.addEventListener("click", () => deleteChatMessage(btn.getAttribute("data-id")));
-  });
-  container.querySelectorAll(".dev-quick-chat-nick-btn").forEach(btn => {
-    btn.addEventListener("click", () => openQuickNicknamePrompt(btn.getAttribute("data-email"), btn.getAttribute("data-name")));
-  });
+  container.querySelectorAll(".report-chat-btn").forEach(btn => btn.addEventListener("click", () => submitMemberReport("chat", btn.getAttribute("data-id"))));
+  container.querySelectorAll(".delete-chat-btn").forEach(btn => btn.addEventListener("click", () => deleteChatMessage(btn.getAttribute("data-id"))));
+  container.querySelectorAll(".dev-quick-chat-nick-btn").forEach(btn => btn.addEventListener("click", () => openQuickNicknamePrompt(btn.getAttribute("data-email"), btn.getAttribute("data-name"))));
   container.querySelectorAll(".dev-quick-chat-ban-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const targetEmail = btn.getAttribute("data-email");
       if (!targetEmail) return;
-      const reason = prompt(`Developer Admin: Impose ban on "${targetEmail}"? Enter reason:`, "Zero Harassment Policy Violation");
-      if (reason && banUser(targetEmail, reason)) alert(`Banned ${targetEmail}.`);
+      const reason = prompt(`Developer Admin: Ban "${targetEmail}"? Enter reason:`, "Zero Harassment Policy Violation");
+      if (reason && banUser(targetEmail, reason)) showToast(`Banned ${targetEmail}.`, "success");
     });
   });
 
   container.scrollTop = container.scrollHeight;
 }
 
-export async function sendChatMessage(text, imageUrl = null) {
+async function sendChatMessage(text, imageUrl = null) {
   const currentUser = getActiveUser();
-  if (!currentUser) return alert("Please sign in above to send a chat message!");
+  if (!currentUser) {
+    showToast("Sign in above (or click 1-Click Demo Sign-In) to send chat messages!", "error");
+    document.getElementById("auth")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  }
   if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) {
-    return alert("🚫 Access Suspended: Your account is restricted from sending live chat messages.");
+    showToast("🚫 Access Suspended from live chat.", "error");
+    return false;
   }
 
   const clean = text.trim();
-  if (!clean && !imageUrl) return;
+  if (!clean && !imageUrl) return false;
 
   const meta = getUserProfileMeta(currentUser.uid);
   const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -2422,19 +2327,17 @@ export async function sendChatMessage(text, imageUrl = null) {
   if (isCloudChatEnabled()) {
     try {
       if (imageUrl?.startsWith("data:")) {
-        if (!firebaseStorage) {
-          throw new Error("Firebase Storage is not configured. Add storageBucket to your Firebase config to upload images.");
-        }
+        if (!firebaseStorage) throw new Error("Firebase Storage is not configured.");
         const imageBlob = await fetch(imageUrl).then((response) => response.blob());
         const imagePath = `chat-images/${currentUser.uid}/${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        const imageRef = storageRef(firebaseStorage, imagePath);
-        const uploadedImage = await uploadBytes(imageRef, imageBlob, { contentType: imageBlob.type });
-        newMsg.image = await getDownloadURL(uploadedImage.ref);
+        const imageRef = fb.ref(firebaseStorage, imagePath);
+        const uploadedImage = await fb.uploadBytes(imageRef, imageBlob, { contentType: imageBlob.type });
+        newMsg.image = await fb.getDownloadURL(uploadedImage.ref);
       }
-      await addDoc(collection(firestoreDb, "chatMessages"), { ...newMsg, createdAt: serverTimestamp() });
+      await fb.addDoc(fb.collection(firestoreDb, "chatMessages"), { ...newMsg, createdAt: fb.serverTimestamp() });
       return true;
     } catch (error) {
-      alert(`Could not send message: ${error.message}`);
+      showToast(`Could not send message: ${error.message}`, "error");
       return false;
     }
   }
@@ -2449,17 +2352,17 @@ export async function sendChatMessage(text, imageUrl = null) {
   return true;
 }
 
-export async function deleteChatMessage(msgId) {
+async function deleteChatMessage(msgId) {
   if (isCloudChatEnabled()) {
     const message = liveChatMessages.find((item) => item.id === msgId);
     const currentUser = firebaseAuth?.currentUser;
     if (!message || !currentUser || (message.userId !== currentUser.uid && !isDevAdmin(currentUser))) {
-      return alert("You can only delete your own messages.");
+      return showToast("You can only delete your own messages.", "error");
     }
     try {
-      await deleteDoc(doc(firestoreDb, "chatMessages", msgId));
+      await fb.deleteDoc(fb.doc(firestoreDb, "chatMessages", msgId));
     } catch (error) {
-      alert(`Could not delete message: ${error.message}`);
+      showToast(`Could not delete message: ${error.message}`, "error");
     }
     return;
   }
@@ -2468,18 +2371,18 @@ export async function deleteChatMessage(msgId) {
   updateAdminStats();
 }
 
-export async function clearChatMessages() {
+async function clearChatMessages() {
   if (isCloudChatEnabled()) {
-    if (!isDevAdmin(firebaseAuth?.currentUser)) return alert("Only the Developer Admin can clear the shared chat.");
+    if (!isDevAdmin(firebaseAuth?.currentUser)) return showToast("Only Developer Admin can clear shared chat.", "error");
     try {
-      const snapshot = await getDocs(collection(firestoreDb, "chatMessages"));
+      const snapshot = await fb.getDocs(fb.collection(firestoreDb, "chatMessages"));
       for (let offset = 0; offset < snapshot.docs.length; offset += 450) {
-        const batch = writeBatch(firestoreDb);
+        const batch = fb.writeBatch(firestoreDb);
         snapshot.docs.slice(offset, offset + 450).forEach((messageDoc) => batch.delete(messageDoc.ref));
         await batch.commit();
       }
     } catch (error) {
-      alert(`Could not clear chat: ${error.message}`);
+      showToast(`Could not clear chat: ${error.message}`, "error");
     }
     return;
   }
@@ -2488,7 +2391,7 @@ export async function clearChatMessages() {
   updateAdminStats();
 }
 
-export function setupLiveChat() {
+function setupLiveChat() {
   const sendBtn = document.getElementById("sendChatBtn");
   const input = document.getElementById("chatMessageInput");
   const clearBtn = document.getElementById("clearChatAdminBtn");
@@ -2538,7 +2441,7 @@ export function setupLiveChat() {
   imageUploadInput?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) return alert("Image is too large. Please select an image under 4MB.");
+    if (file.size > 4 * 1024 * 1024) return showToast("Image must be under 4MB.", "error");
     const reader = new FileReader();
     reader.onload = (loadEvent) => {
       if (loadEvent.target?.result) {
@@ -2575,37 +2478,28 @@ export function setupLiveChat() {
   });
 
   clearBtn?.addEventListener("click", () => {
-    if (confirm("Developer Admin: Clear all chat messages for all users?")) clearChatMessages();
+    if (confirm("Developer Admin: Clear all chat messages?")) clearChatMessages();
   });
 
   window.addEventListener("storage", (e) => {
     if (e.key === REPORT_STORAGE_KEY) renderAdminReports();
     if (e.key === CHAT_STORAGE_KEY) renderChatMessages();
     if (e.key === POSTS_STORAGE_KEY) renderCommunityPosts();
-    if (e.key === NICKNAMES_STORAGE_KEY) {
-      renderCommunityPosts();
-      renderChatMessages();
-      renderAssignedNicknamesList();
-    }
-    if (e.key === BANNED_USERS_STORAGE_KEY) {
-      renderBannedUsersList();
-      renderCommunityPosts();
-      renderChatMessages();
-    }
+    if (e.key === NICKNAMES_STORAGE_KEY) { renderCommunityPosts(); renderChatMessages(); renderAssignedNicknamesList(); }
+    if (e.key === BANNED_USERS_STORAGE_KEY) { renderBannedUsersList(); renderCommunityPosts(); renderChatMessages(); }
   });
 
   renderChatMessages();
-  syncLiveChatSubscription(firebaseAuth?.currentUser || null);
 }
 
 /* -----------------------------------------------------
  * 13. FAN COMMUNITY: POSTS, QUESTIONS, LIKES & DISLIKES
  * ----------------------------------------------------- */
-var POSTS_STORAGE_KEY = "nba_hub_community_posts_v3";
-var FEEDBACK_STORAGE_KEY = "nba_hub_feedback_v1";
-var viewedPostIdsThisPage = new Set();
+const POSTS_STORAGE_KEY = "nba_hub_community_posts_v3";
+const FEEDBACK_STORAGE_KEY = "nba_hub_feedback_v1";
+const viewedPostIdsThisPage = new Set();
 
-var DEFAULT_POSTS = [
+const DEFAULT_POSTS = [
   {
     id: "post_1",
     type: "question",
@@ -2661,16 +2555,16 @@ var DEFAULT_POSTS = [
   }
 ];
 
-var DEFAULT_FEEDBACKS = [
+const DEFAULT_FEEDBACKS = [
   { id: "feedback_1", title: "Amazing Site!", content: "Love the real-time updates and the community chat. Keep up the great work!", rating: 5, authorName: "NBA Fan", authorEmail: "fan@nba.com", timestamp: "Nov 6, 2026" },
   { id: "feedback_2", title: "Needs More Stats", content: "Great design, but could use more detailed player stats and game analytics.", rating: 4, authorName: "Stats Lover", authorEmail: "stats@hoops.com", timestamp: "Nov 6, 2026" }
 ];
 
-export function getCommunityPosts() {
+function getCommunityPosts() {
   try {
-    const raw = localStorage.getItem(POSTS_STORAGE_KEY);
+    const raw = safeStorage.getItem(POSTS_STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(DEFAULT_POSTS));
+      safeStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(DEFAULT_POSTS));
       return DEFAULT_POSTS;
     }
     return JSON.parse(raw);
@@ -2679,13 +2573,13 @@ export function getCommunityPosts() {
   }
 }
 
-export function saveCommunityPosts(posts) {
-  localStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
+function saveCommunityPosts(posts) {
+  safeStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
 }
 
 let currentFilter = "all";
 
-export function renderCommunityPosts(filter = currentFilter) {
+function renderCommunityPosts(filter = currentFilter) {
   currentFilter = filter;
   const container = document.getElementById("communityPostsList");
   if (!container) return;
@@ -2695,12 +2589,11 @@ export function renderCommunityPosts(filter = currentFilter) {
   let viewsUpdated = false;
   posts.forEach(post => {
     const viewKey = String(post.id);
-    let hasViewed = viewedPostIdsThisPage.has(viewKey);
-    try { hasViewed = hasViewed || sessionStorage.getItem(`nba_post_viewed_${viewKey}`) === "1"; } catch {}
+    let hasViewed = viewedPostIdsThisPage.has(viewKey) || safeSession.getItem(`nba_post_viewed_${viewKey}`) === "1";
     if (!hasViewed) {
       post.views = Math.max(0, Number(post.views) || 0) + 1;
       viewedPostIdsThisPage.add(viewKey);
-      try { sessionStorage.setItem(`nba_post_viewed_${viewKey}`, "1"); } catch {}
+      safeSession.setItem(`nba_post_viewed_${viewKey}`, "1");
       viewsUpdated = true;
     }
   });
@@ -2745,7 +2638,7 @@ export function renderCommunityPosts(filter = currentFilter) {
             <div style="display: flex; align-items: center; gap: 8px;">
               <span style="color: #94a3b8; font-size: 11px;">${escapeHtml(c.timestamp || "")}</span>
               ${currentUser && c.authorEmail && c.authorEmail.toLowerCase() !== String(currentUser.email || "").toLowerCase() ? `<button type="button" class="report-comment-btn" data-postid="${escapeHtml(post.id)}" data-commentid="${escapeHtml(c.id)}" style="background: none; border: 1px solid #eab308; color: #facc15; border-radius: 4px; cursor: pointer; font-size: 10px;" title="Report comment">🚩</button>` : ""}
-              ${canDelete ? `<button class="delete-comment-btn" data-postid="${escapeHtml(post.id)}" data-commentid="${escapeHtml(c.id)}" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 11px;" title="Delete comment">✕</button>` : ""}
+              ${canDelete ? `<button type="button" class="delete-comment-btn" data-postid="${escapeHtml(post.id)}" data-commentid="${escapeHtml(c.id)}" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 11px;" title="Delete comment">✕</button>` : ""}
             </div>
           </div>
           <p style="margin: 0; color: #e2e8f0; font-size: 13px;">${escapeHtml(c.text)}</p>
@@ -2802,8 +2695,8 @@ export function renderCommunityPosts(filter = currentFilter) {
     btn.addEventListener("click", () => {
       const targetEmail = btn.getAttribute("data-email");
       if (!targetEmail) return;
-      const reason = prompt(`Developer Admin: Impose ban on "${targetEmail}"? Enter reason:`, "Zero Harassment Policy Violation");
-      if (reason && banUser(targetEmail, reason)) alert(`Banned ${targetEmail}.`);
+      const reason = prompt(`Developer Admin: Ban "${targetEmail}"?`, "Zero Harassment Policy Violation");
+      if (reason && banUser(targetEmail, reason)) showToast(`Banned ${targetEmail}.`, "success");
     });
   });
   container.querySelectorAll(".toggle-comments-btn").forEach(btn => {
@@ -2881,10 +2774,14 @@ function setupPublicProfileModal() {
   });
 }
 
-export function voteCommunityPost(postId, type) {
+function voteCommunityPost(postId, type) {
   const currentUser = getActiveUser();
-  if (!currentUser) return alert("Please sign in above to vote on community posts!");
-  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return alert("🚫 Access Suspended.");
+  if (!currentUser) {
+    showToast("Sign in above (or click 1-Click Demo Sign-In) to vote!", "error");
+    document.getElementById("auth")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("🚫 Access Suspended.", "error");
 
   const posts = getCommunityPosts();
   const post = posts.find(p => p.id === postId);
@@ -2895,7 +2792,6 @@ export function voteCommunityPost(postId, type) {
 
   const userKey = currentUser.uid || currentUser.email;
   const previousVote = post.userVotes[userKey];
-
   if (previousVote === type) {
     if (type === "like") post.likes = Math.max(0, post.likes - 1);
     if (type === "dislike") post.dislikes = Math.max(0, post.dislikes - 1);
@@ -2907,20 +2803,22 @@ export function voteCommunityPost(postId, type) {
     if (type === "dislike") post.dislikes += 1;
     post.userVotes[userKey] = type;
   }
-
   saveCommunityPosts(posts);
   renderCommunityPosts();
 }
 
-export function addCommentToPost(postId, commentText) {
+function addCommentToPost(postId, commentText) {
   const currentUser = getActiveUser();
-  if (!currentUser) return alert("Please sign in above to leave comments!");
-  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return alert("🚫 Access Suspended.");
+  if (!currentUser) {
+    showToast("Sign in above (or click 1-Click Demo Sign-In) to comment!", "error");
+    document.getElementById("auth")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("🚫 Access Suspended.", "error");
 
   const clean = commentText.trim();
   if (!clean) return;
   const meta = getUserProfileMeta(currentUser.uid);
-  const dateStr = new Date().toLocaleDateString([], { month: "short", day: "numeric" });
   const posts = getCommunityPosts();
   const post = posts.find(p => p.id === postId);
   if (post) {
@@ -2935,7 +2833,7 @@ export function addCommentToPost(postId, commentText) {
       authorPhoto: meta.photoURL || currentUser.photoURL || "",
       authorBio: meta.bio || "",
       text: clean,
-      timestamp: dateStr
+      timestamp: new Date().toLocaleDateString([], { month: "short", day: "numeric" })
     });
     saveCommunityPosts(posts);
     renderCommunityPosts();
@@ -2945,7 +2843,7 @@ export function addCommentToPost(postId, commentText) {
   }
 }
 
-export function deleteCommentFromPost(postId, commentId) {
+function deleteCommentFromPost(postId, commentId) {
   const posts = getCommunityPosts();
   const post = posts.find(p => p.id === postId);
   if (post && post.comments) {
@@ -2958,7 +2856,7 @@ export function deleteCommentFromPost(postId, commentId) {
   }
 }
 
-export function deleteCommunityPost(postId) {
+function deleteCommunityPost(postId) {
   saveCommunityPosts(getCommunityPosts().filter(p => p.id !== postId));
   renderCommunityPosts();
   updateAdminStats();
@@ -2967,11 +2865,11 @@ export function deleteCommunityPost(postId) {
 /* -----------------------------------------------------
  * FEEDBACK & REVIEWS SYSTEM
  * ----------------------------------------------------- */
-export function getFeedbacks() {
+function getFeedbacks() {
   try {
-    const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    const raw = safeStorage.getItem(FEEDBACK_STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(DEFAULT_FEEDBACKS));
+      safeStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(DEFAULT_FEEDBACKS));
       return DEFAULT_FEEDBACKS;
     }
     return JSON.parse(raw);
@@ -2980,11 +2878,11 @@ export function getFeedbacks() {
   }
 }
 
-export function saveFeedbacks(feedbacks) {
-  localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(feedbacks));
+function saveFeedbacks(feedbacks) {
+  safeStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(feedbacks));
 }
 
-export function renderFeedbacks() {
+function renderFeedbacks() {
   const container = document.getElementById("feedbackList");
   if (!container) return;
   const feedbacks = getFeedbacks();
@@ -3001,10 +2899,10 @@ export function renderFeedbacks() {
     </div>`).join("");
 }
 
-export function submitFeedback(title, content, rating) {
+function submitFeedback(title, content, rating) {
   const currentUser = getActiveUser();
-  if (!currentUser) return alert("Please sign in above to submit feedback!");
-  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return alert("🚫 Access Suspended.");
+  if (!currentUser) return showToast("Please sign in above to submit feedback!", "error");
+  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("🚫 Access Suspended.", "error");
 
   const cleanTitle = title.trim();
   const cleanContent = content.trim();
@@ -3026,11 +2924,11 @@ export function submitFeedback(title, content, rating) {
 }
 
 async function sendDeveloperEmail(data) {
-  if (!firebaseApp || !liveFirebaseAvailable || getAuthMode() !== "firebase") {
+  if (!isLiveMode() || !firebaseApp) {
     openDeveloperEmailDraft(data);
     return false;
   }
-  const submitEmail = httpsCallable(getFunctions(firebaseApp), "sendSiteMessage");
+  const submitEmail = fb.httpsCallable(fb.getFunctions(firebaseApp), "sendSiteMessage");
   try {
     await submitEmail(data);
     return true;
@@ -3057,7 +2955,7 @@ function openDeveloperEmailDraft(data) {
 
 let attachedPostImage = null;
 
-export function setupCommunityPosts() {
+function setupCommunityPosts() {
   const toggleBtn = document.getElementById("toggleCreatePostBtn");
   const formCard = document.getElementById("createPostForm");
   const cancelBtn = document.getElementById("cancelCreatePostBtn");
@@ -3087,7 +2985,7 @@ export function setupCommunityPosts() {
   postImageUpload?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) return alert("Image is too large. Please select an image under 5MB.");
+    if (file.size > 5 * 1024 * 1024) return showToast("Image must be under 5MB.", "error");
     const reader = new FileReader();
     reader.onload = (loadEvt) => { if (loadEvt.target?.result) setAttachedPostImage(loadEvt.target.result); };
     reader.readAsDataURL(file);
@@ -3095,9 +2993,7 @@ export function setupCommunityPosts() {
 
   postImageUrl?.addEventListener("input", (e) => {
     const val = e.target.value.trim();
-    if (val && (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:image/"))) {
-      setAttachedPostImage(val);
-    }
+    if (val && (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:image/"))) setAttachedPostImage(val);
   });
 
   removeImageBtn?.addEventListener("click", () => setAttachedPostImage(null));
@@ -3196,7 +3092,7 @@ export function setupCommunityPosts() {
 
     if (msgEl) {
       msgEl.className = "auth-feedback success";
-      msgEl.textContent = "✓ Post published successfully to the fan community!";
+      msgEl.textContent = "✓ Post published successfully!";
       msgEl.style.display = "block";
     }
     const titleEl = document.getElementById("postTitleInput");
@@ -3208,13 +3104,13 @@ export function setupCommunityPosts() {
       if (formCard) formCard.style.display = "none";
       renderCommunityPosts();
       updateAdminStats();
-    }, 1000);
+    }, 900);
   });
 
   renderCommunityPosts();
 }
 
-export function setupFeedback() {
+function setupFeedback() {
   const submitBtn = document.getElementById("submitFeedbackBtn");
   const msgEl = document.getElementById("feedbackSubmitMsg");
   refreshFeedbackCaptcha();
@@ -3224,13 +3120,13 @@ export function setupFeedback() {
     if (!currentUser) {
       if (msgEl) {
         msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Please sign in above to submit feedback.";
+        msgEl.textContent = "Please sign in above (or click 1-Click Demo Sign-In) to submit feedback.";
         msgEl.style.display = "block";
       }
       return;
     }
 
-    const liveUser = getAuthMode() === "firebase" && liveFirebaseAvailable ? firebaseAuth?.currentUser : null;
+    const liveUser = isLiveMode() ? firebaseAuth?.currentUser : null;
     if (!currentUser.email || (liveUser && !liveUser.emailVerified)) {
       if (msgEl) {
         msgEl.className = "auth-feedback error";
@@ -3274,7 +3170,7 @@ export function setupFeedback() {
     submitBtn.disabled = true;
     if (msgEl) {
       msgEl.className = "auth-feedback";
-      msgEl.textContent = "Sending your review...";
+      msgEl.textContent = "Submitting your review...";
       msgEl.style.display = "block";
     }
 
@@ -3285,7 +3181,7 @@ export function setupFeedback() {
         msgEl.className = "auth-feedback success";
         msgEl.textContent = sent
           ? "✓ Review emailed to the developer and added to the feedback list."
-          : "Review added here and an email draft opened. Press Send so the developer receives it.";
+          : "✓ Review added to the feedback list!";
         msgEl.style.display = "block";
       }
       document.getElementById("feedbackTitleInput").value = "";
@@ -3309,7 +3205,7 @@ export function setupFeedback() {
 /* -----------------------------------------------------
  * 14. DEVELOPER & SYSTEM ADMIN PANEL
  * ----------------------------------------------------- */
-export function updateAdminStats() {
+function updateAdminStats() {
   const posts = getCommunityPosts();
   const chat = getChatMessages();
   let totalComments = 0;
@@ -3323,10 +3219,10 @@ export function updateAdminStats() {
   if (totalPostsEl) totalPostsEl.textContent = String(posts.length);
   if (totalCommentsEl) totalCommentsEl.textContent = String(totalComments);
   if (totalChatEl) totalChatEl.textContent = String(chat.length);
-  if (authModeEl) authModeEl.textContent = getAuthMode() === "firebase" ? "Firebase Cloud" : "Sandbox Demo";
+  if (authModeEl) authModeEl.textContent = isLiveMode() ? "Firebase Cloud" : "Sandbox Demo";
 }
 
-export function renderAssignedNicknamesList() {
+function renderAssignedNicknamesList() {
   const container = document.getElementById("assignedNicknamesList");
   if (!container) return;
   const entries = Object.entries(getAssignedNicknames());
@@ -3364,7 +3260,7 @@ export function renderAssignedNicknamesList() {
   });
 }
 
-export function renderAdminReports() {
+function renderAdminReports() {
   const container = document.getElementById("adminReportsList");
   if (!container) return;
   if (!isDevAdmin(getActiveUser())) {
@@ -3416,7 +3312,7 @@ export function renderAdminReports() {
   });
 }
 
-export function renderBannedUsersList() {
+function renderBannedUsersList() {
   const container = document.getElementById("bannedUsersList");
   if (!container) return;
   const entries = Object.entries(getBannedUsers());
@@ -3445,7 +3341,7 @@ export function renderBannedUsersList() {
   });
 }
 
-export function openQuickNicknamePrompt(targetEmail, targetName) {
+function openQuickNicknamePrompt(targetEmail, targetName) {
   const adminPanel = document.getElementById("adminPanelSection");
   if (adminPanel) {
     adminPanel.style.display = "block";
@@ -3460,7 +3356,7 @@ export function openQuickNicknamePrompt(targetEmail, targetName) {
   nickInput?.focus();
 }
 
-export function setupAdminPanel() {
+function setupAdminPanel() {
   const broadcastInput = document.getElementById("adminBroadcastInput");
   const broadcastBtn = document.getElementById("adminBroadcastBtn");
   const clearBroadcastBtn = document.getElementById("adminClearBroadcastBtn");
@@ -3480,7 +3376,7 @@ export function setupAdminPanel() {
   executeBanBtn?.addEventListener("click", () => {
     const target = banUserEmailInput?.value.trim().toLowerCase();
     const reason = banReasonSelect?.value || "Community guidelines violation";
-    if (!target) return alert("Please enter the email address or member username to ban.");
+    if (!target) return showToast("Enter member email or ID to ban.", "error");
     if (confirm(`Impose permanent ban on "${target}"?`) && banUser(target, reason)) {
       if (banFeedback) {
         banFeedback.textContent = `✓ Imposed ban on ${target}.`;
@@ -3491,7 +3387,7 @@ export function setupAdminPanel() {
     }
   });
 
-  const existingAnnouncement = localStorage.getItem("nba_broadcast_announcement");
+  const existingAnnouncement = safeStorage.getItem("nba_broadcast_announcement");
   if (existingAnnouncement && announcementBanner) {
     announcementBanner.innerHTML = `📢 <strong>DEVELOPER ANNOUNCEMENT:</strong> ${escapeHtml(existingAnnouncement)}`;
     announcementBanner.style.display = "block";
@@ -3499,8 +3395,8 @@ export function setupAdminPanel() {
 
   broadcastBtn?.addEventListener("click", () => {
     const text = broadcastInput?.value.trim();
-    if (!text) return alert("Please type an announcement message.");
-    localStorage.setItem("nba_broadcast_announcement", text);
+    if (!text) return showToast("Type an announcement message.", "error");
+    safeStorage.setItem("nba_broadcast_announcement", text);
     if (announcementBanner) {
       announcementBanner.innerHTML = `📢 <strong>DEVELOPER ANNOUNCEMENT:</strong> ${escapeHtml(text)}`;
       announcementBanner.style.display = "block";
@@ -3508,7 +3404,7 @@ export function setupAdminPanel() {
   });
 
   clearBroadcastBtn?.addEventListener("click", () => {
-    localStorage.removeItem("nba_broadcast_announcement");
+    safeStorage.removeItem("nba_broadcast_announcement");
     if (announcementBanner) {
       announcementBanner.style.display = "none";
       announcementBanner.innerHTML = "";
@@ -3520,8 +3416,8 @@ export function setupAdminPanel() {
     const target = targetEmailInput?.value.trim().toLowerCase();
     const nickname = customNicknameInput?.value.trim();
     const badge = customBadgeInput?.value.trim();
-    if (!target) return alert("Please specify the member's email address or username.");
-    if (!nickname && !badge) return alert("Please enter at least a nickname or honorary title badge.");
+    if (!target) return showToast("Specify the member's email or username.", "error");
+    if (!nickname && !badge) return showToast("Enter at least a nickname or honorary title badge.", "error");
 
     const nicknames = getAssignedNicknames();
     nicknames[target] = {
@@ -3580,9 +3476,9 @@ function setupThemesAndSnow() {
     light: "☀️ Light"
   };
 
-  const savedTheme = localStorage.getItem("nba_hub_theme");
+  const savedTheme = safeStorage.getItem("nba_hub_theme");
   let currentTheme = supportedThemes.includes(savedTheme) ? savedTheme : "christmas";
-  let snowEnabled = localStorage.getItem("nba_hub_snow") !== "off";
+  let snowEnabled = safeStorage.getItem("nba_hub_snow") !== "off";
 
   let animFrameId = null;
   let flakes = [];
@@ -3610,10 +3506,7 @@ function setupThemesAndSnow() {
       cancelAnimationFrame(animFrameId);
       animFrameId = null;
     }
-    if (snowCanvas) {
-      const ctx = snowCanvas.getContext("2d");
-      ctx?.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-    }
+    if (snowCanvas) snowCanvas.getContext("2d")?.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
   };
 
   const tickSnow = () => {
@@ -3628,10 +3521,7 @@ function setupThemesAndSnow() {
     for (const f of flakes) {
       f.y += f.vy;
       f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
-      if (f.y > snowCanvas.height + 5) {
-        f.y = -5;
-        f.x = Math.random() * snowCanvas.width;
-      }
+      if (f.y > snowCanvas.height + 5) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
       if (f.x > snowCanvas.width + 5) f.x = -5;
       if (f.x < -5) f.x = snowCanvas.width + 5;
 
@@ -3644,7 +3534,7 @@ function setupThemesAndSnow() {
   };
 
   const syncSnow = () => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (snowEnabled && currentTheme === "christmas" && !reduceMotion && !document.hidden) {
       document.body.removeAttribute("data-snow");
       resizeCanvas();
@@ -3665,7 +3555,7 @@ function setupThemesAndSnow() {
     if (currentTheme === "default") delete document.body.dataset.theme;
     else document.body.dataset.theme = currentTheme;
 
-    localStorage.setItem("nba_hub_theme", currentTheme);
+    safeStorage.setItem("nba_hub_theme", currentTheme);
     if (themeSelect) themeSelect.value = currentTheme;
     if (quickThemeBtn) quickThemeBtn.textContent = themeLabels[currentTheme] || "🎄 Theme";
     syncSnow();
@@ -3678,7 +3568,7 @@ function setupThemesAndSnow() {
   });
   toggleSnowBtn?.addEventListener("click", () => {
     snowEnabled = !snowEnabled;
-    localStorage.setItem("nba_hub_snow", snowEnabled ? "on" : "off");
+    safeStorage.setItem("nba_hub_snow", snowEnabled ? "on" : "off");
     syncSnow();
   });
 
@@ -3689,7 +3579,6 @@ function setupThemesAndSnow() {
     }
   });
   document.addEventListener("visibilitychange", syncSnow);
-
   applyTheme(currentTheme);
 }
 
@@ -3701,9 +3590,7 @@ function appendInlineFormattedText(parent, text) {
   let lastIndex = 0;
   let match;
   while ((match = tokenRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
-    }
+    if (match.index > lastIndex) parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
     const token = match[0];
     if (token.startsWith("**") && token.endsWith("**")) {
       const strong = document.createElement("strong");
@@ -3720,9 +3607,7 @@ function appendInlineFormattedText(parent, text) {
     }
     lastIndex = tokenRegex.lastIndex;
   }
-  if (lastIndex < text.length) {
-    parent.append(document.createTextNode(text.slice(lastIndex)));
-  }
+  if (lastIndex < text.length) parent.append(document.createTextNode(text.slice(lastIndex)));
 }
 
 function renderSafeMarkdown(container, markdownText) {
@@ -3740,7 +3625,6 @@ function renderSafeMarkdown(container, markdownText) {
 
   while (i < lines.length) {
     const line = lines[i];
-
     if (line.trim().startsWith("```")) {
       flushList();
       const codeLines = [];
@@ -3801,10 +3685,8 @@ function safeMathEvaluate(expr) {
     .replace(/\^/g, "**")
     .trim();
 
-  if (!/^[0-9+\-*/().%\s*]+$/.test(cleaned)) return null;
-  if (cleaned.length > 100) return null;
+  if (!/^[0-9+\-*/().%\s*]+$/.test(cleaned) || cleaned.length > 100) return null;
 
-  // Tokenize and evaluate safely with recursive descent (no eval/Function)
   let pos = 0;
   const skipWs = () => { while (pos < cleaned.length && cleaned[pos] === " ") pos += 1; };
 
@@ -3915,7 +3797,6 @@ async function buildFusionLocalReply(question, mode, history) {
   const q = question.trim();
   const lower = q.toLowerCase();
 
-  // 1. Basketball True Shooting % calculation
   const tsMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:pts|points).*?(\d+(?:\.\d+)?)\s*(?:fga|field goal).*?(\d+(?:\.\d+)?)\s*(?:fta|free throw)/i);
   if (tsMatch || (/true shooting|ts%/i.test(lower) && /\d+/.test(q))) {
     if (tsMatch) {
@@ -3924,19 +3805,17 @@ async function buildFusionLocalReply(question, mode, history) {
       const fta = Number(tsMatch[3]);
       const tsa = 2 * (fga + 0.44 * fta);
       const tsPct = tsa > 0 ? ((pts / tsa) * 100).toFixed(1) : "0.0";
-      return `### 📊 True Shooting Percentage (TS%) Breakdown\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Your Inputs:** ${pts} PTS, ${fga} FGA, ${fta} FTA\n- **True Shooting Attempts:** ${ (fga + 0.44 * fta).toFixed(2) }\n- **Result:** **${tsPct}% TS**\n\n*(League-average NBA TS% typically sits around 57–58%, so ${Number(tsPct) >= 60 ? "this is elite efficiency!" : "this is solid scoring efficiency."})*`;
+      return `### 📊 True Shooting Percentage (TS%) Breakdown\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Your Inputs:** ${pts} PTS, ${fga} FGA, ${fta} FTA\n- **True Shooting Attempts:** ${(fga + 0.44 * fta).toFixed(2)}\n- **Result:** **${tsPct}% TS**\n\n*(League-average NBA TS% typically sits around 57–58%, so ${Number(tsPct) >= 60 ? "this is elite efficiency!" : "this is solid scoring efficiency."})*`;
     }
-    return `### 📊 True Shooting Percentage (TS%)\n**TS%** measures scoring efficiency by accounting for 2-pointers, 3-pointers, and free throws:\n- **Formula:** \`TS% = PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try asking: *"Calculate TS% for 30 points on 18 FGA and 6 FTA"* and I will compute it step-by-step!`;
+    return `### 📊 True Shooting Percentage (TS%)\n**TS%** measures scoring efficiency across 2s, 3s, and free throws:\n- **Formula:** \`TS% = PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try asking: *"Calculate TS% for 30 points on 18 FGA and 6 FTA"*!`;
   }
 
-  // 2. Direct math expression solver
   const mathCandidate = q.replace(/^(?:calculate|compute|what is|solve|eval)\s+/i, "").replace(/[?=]+$/g, "").trim();
   const mathResult = safeMathEvaluate(mathCandidate);
   if (mathResult !== null) {
     return `### 🧮 Calculation Result\n- **Expression:** \`${mathCandidate}\`\n- **Answer:** **${mathResult}**`;
   }
 
-  // 3. Unit conversions
   const unitMatch = lower.match(/(\d+(?:\.\d+)?)\s*(cm|ft|feet|kg|lbs?|pounds?|miles?|km|c|celsius|f|fahrenheit)\s+(?:to|in)\s+(cm|ft|feet|kg|lbs?|pounds?|miles?|km|c|celsius|f|fahrenheit)/i);
   if (unitMatch) {
     const val = Number(unitMatch[1]);
@@ -3951,64 +3830,50 @@ async function buildFusionLocalReply(question, mode, history) {
     else if (from === "km" && to.startsWith("mile")) converted = `${(val / 1.60934).toFixed(2)} miles`;
     else if (from.startsWith("c") && to.startsWith("f")) converted = `${((val * 9) / 5 + 32).toFixed(2)} °F`;
     else if (from.startsWith("f") && to.startsWith("c")) converted = `${(((val - 32) * 5) / 9).toFixed(2)} °C`;
-    if (converted) {
-      return `### 📏 Unit Conversion\n- **${val} ${from}** = **${converted}**`;
-    }
+    if (converted) return `### 📏 Unit Conversion\n- **${val} ${from}** = **${converted}**`;
   }
 
-  // 4. NBA vs FIBA rules comparison
   if (/nba.*fiba|fiba.*nba|difference.*nba.*fiba/i.test(lower)) {
-    return `### ⚖️ NBA vs. FIBA Rules Comparison\n- **Quarter Length:** NBA plays **4 × 12 minutes** (48 min total); FIBA plays **4 × 10 minutes** (40 min total).\n- **Three-Point Line:** NBA is **23 ft 9 in** (22 ft in corners); FIBA is **22 ft 1.75 in** (21 ft 8 in corners).\n- **Foul Limit:** NBA allows **6 personal fouls** before fouling out; FIBA allows **5 fouls**.\n- **Goaltending / Basket Interference:** In FIBA, once the ball touches the rim, any player may legally swat it away; in the NBA, touching the ball inside the rim cylinder is basket interference.\n- **Zone Defense:** Both allow zone defense, though the NBA enforces a **defensive 3-second rule** in the paint.`;
+    return `### ⚖️ NBA vs. FIBA Rules Comparison\n- **Quarter Length:** NBA plays **4 × 12 minutes** (48 min total); FIBA plays **4 × 10 minutes** (40 min total).\n- **Three-Point Line:** NBA is **23 ft 9 in** (22 ft corners); FIBA is **22 ft 1.75 in** (21 ft 8 in corners).\n- **Foul Limit:** NBA allows **6 personal fouls**; FIBA allows **5 fouls**.\n- **Goaltending:** In FIBA, once the ball touches the rim, players may legally swat it away; in the NBA, touching the ball inside the cylinder is basket interference.`;
   }
 
-  // 5. Compare two NBA teams or players from local directory
   const en = translations.en;
   if (/compare|vs\.?|versus/i.test(lower)) {
-    const matchedTeams = en.teams.filter(t => {
-      const name = t.split(":")[0].toLowerCase();
-      return name.split(" ").some(word => word.length > 3 && lower.includes(word));
-    });
+    const matchedTeams = en.teams.filter(t => t.split(":")[0].toLowerCase().split(" ").some(word => word.length > 3 && lower.includes(word)));
     if (matchedTeams.length >= 2) {
-      return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}\n\nWant me to compare their home arenas or legendary players too?`;
+      return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}`;
     }
-    const matchedPlayers = en.players.filter(p => {
-      const name = p.split(" - ")[0].toLowerCase();
-      return name.split(" ").some(word => word.length > 3 && lower.includes(word));
-    });
+    const matchedPlayers = en.players.filter(p => p.split(" - ")[0].toLowerCase().split(" ").some(word => word.length > 3 && lower.includes(word)));
     if (matchedPlayers.length >= 2) {
-      return `### ⭐ Player & Legend Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}\n\nAsk about their playstyles, shooting efficiency, or championships for a deeper breakdown!`;
+      return `### ⭐ Player & Legend Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
     }
   }
 
-  // 6. Search local NBA Hub knowledge (Teams, Players, Arenas, News)
   const keywords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["what", "when", "where", "which", "about", "tell", "many", "does", "have", "with", "from", "this", "that", "your", "team", "player", "nba"].includes(w));
   if (keywords.length > 0 && (mode === "nba" || /nba|celtics|lakers|warriors|knicks|bulls|heat|bucks|spurs|nuggets|mavericks|curry|lebron|jordan|kobe|jokic|luka|wembanyama|arena|championship|news/i.test(lower))) {
     const teamHits = en.teams.filter(t => keywords.some(k => t.toLowerCase().includes(k)));
     const playerHits = en.players.filter(p => keywords.some(k => p.toLowerCase().includes(k)));
     const arenaHits = en.arenas.filter(a => keywords.some(k => a.text.toLowerCase().includes(k)));
     const newsHits = [...en.todayNews, ...en.news].filter(n => keywords.some(k => n.toLowerCase().includes(k)));
-
     if (teamHits.length || playerHits.length || arenaHits.length || newsHits.length) {
       const parts = [];
       if (playerHits.length) parts.push(`#### ⭐ Players & Legends\n${playerHits.slice(0, 4).map(p => `- ${p}`).join("\n")}`);
       if (teamHits.length) parts.push(`#### 🛡️ Franchises\n${teamHits.slice(0, 4).map(t => `- ${t}`).join("\n")}`);
       if (arenaHits.length) parts.push(`#### 🏟️ Arenas\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}`);
       if (newsHits.length) parts.push(`#### 📰 2026 Headlines\n${newsHits.slice(0, 3).map(n => `- ${n}`).join("\n")}`);
-      return `${parts.join("\n\n")}\n\nLet me know if you want a comparison or stats calculation based on these!`;
+      return parts.join("\n\n");
     }
   }
 
-  // 7. Coding / JavaScript / Web Dev assistance
   if (/javascript|fetch|html|css|python|code|function|async|await|loop|array|firebase/i.test(lower)) {
     if (/fetch|api|async/i.test(lower)) {
-      return `### 💻 Clean JavaScript \`fetch()\` Pattern\nHere is a production-ready \`async/await\` pattern with timeout and error handling:\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });\n  if (!response.ok) {\n    throw new Error(\`HTTP \${response.status}: \${response.statusText}\`);\n  }\n  return await response.json();\n}\n\`\`\`\n- Always check \`response.ok\` because \`fetch()\` only rejects on network errors, not 404/500 responses.\n- Use \`AbortSignal.timeout()\` so requests don't hang indefinitely.`;
+      return `### 💻 Clean JavaScript \`fetch()\` Pattern\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Always check \`response.ok\` because \`fetch()\` only rejects on network errors.`;
     }
-    return `### 💻 Developer Helper\nI can help with JavaScript, HTML, CSS, Firebase Firestore/Auth rules, and algorithms.\n- Try asking for a specific snippet like *"Show me a JavaScript fetch example"* or *"How do Firestore rules validate email?"*\n- Or sign in with Firebase + Cloud Functions enabled to unlock full GPT/cloud code generation!`;
+    return `### 💻 Developer Helper\nI can help with JavaScript, HTML, CSS, Firebase Firestore/Auth rules, and algorithms. Try asking for a code snippet like *"Show me a JavaScript fetch example"*!`;
   }
 
-  // 8. Christmas / Greeting / Conversational follow-ups
   if (/^(hi|hello|hey|merry christmas|happy holidays|good morning|good evening)/i.test(lower)) {
-    return `### 🎄 Hey there! Merry Christmas & Welcome to NBA Hub Fusion AI!\nI combine **NBA Hub's knowledge base**, **math & basketball stats**, **coding guidance**, and **live encyclopedic search**.\n\n- Ask about any **NBA team, player, arena, or NBA vs FIBA rule**\n- Compute **math or True Shooting %**\n- Ask **science, history, geography, or coding questions**!`;
+    return `### 🎄 Merry Christmas & Welcome to NBA Hub Fusion AI!\n- Ask about any **NBA team, player, arena, or NBA vs FIBA rule**\n- Compute **math or True Shooting %**\n- Ask **science, history, geography, or coding questions**!`;
   }
 
   if (/tell me more|continue|elaborate|why/i.test(lower) && history.length > 1) {
@@ -4016,33 +3881,27 @@ async function buildFusionLocalReply(question, mode, history) {
     if (prevUserMsg) {
       const wikiFollow = await fetchWikipediaSummary(prevUserMsg.content);
       if (wikiFollow) {
-        return `### 🌐 Deeper Context: ${wikiFollow.title}\n${wikiFollow.extract}\n\n- **Topic Summary:** ${wikiFollow.description || "Encyclopedic overview"}${wikiFollow.url ? `\n- **Reference:** ${wikiFollow.url}` : ""}`;
+        return `### 🌐 Deeper Context: ${wikiFollow.title}\n${wikiFollow.extract}${wikiFollow.url ? `\n\n- **Source:** ${wikiFollow.url}` : ""}`;
       }
     }
   }
 
-  // 9. Live Wikipedia Factual Lookup (Google / Gemini style grounded knowledge)
   const wiki = await fetchWikipediaSummary(q);
   if (wiki) {
     const sentences = wiki.extract.split(/(?<=[.!?])\s+/).filter(Boolean);
     const lead = sentences.slice(0, mode === "quick" ? 2 : 3).join(" ");
     const extra = sentences.slice(3, 6);
     let reply = `### 🌐 ${wiki.title}${wiki.description ? ` — *${wiki.description}*` : ""}\n${lead}`;
-    if (extra.length && mode !== "quick") {
-      reply += `\n\n#### Key Takeaways\n${extra.map(s => `- ${s}`).join("\n")}`;
-    }
-    if (wiki.url) {
-      reply += `\n\n- **Source:** ${wiki.url}`;
-    }
+    if (extra.length && mode !== "quick") reply += `\n\n#### Key Takeaways\n${extra.map(s => `- ${s}`).join("\n")}`;
+    if (wiki.url) reply += `\n\n- **Source:** ${wiki.url}`;
     return reply;
   }
 
-  // 10. Site help fallback
   if (/register|sign|profile|chat|post|video|music|theme|christmas|snow|help/i.test(lower)) {
-    return `### 🏀 NBA Hub Guide\n- **Christmas Theme & Snow:** Switch themes anytime with the **🎄 Theme** button in the top bar or inside **⚙️ Settings**, and toggle snow with **❄️ Snow**.\n- **Community & Live Chat:** Sign in near the top (Sandbox Mode works immediately with zero setup!) to post debates, react with GIFs, or chat live.\n- **Need human support?** Open **🆘 Request Help** to message the developer directly.`;
+    return `### 🏀 NBA Hub Guide\n- **Christmas Theme & Snow:** Switch themes with **🎄 Theme** in the navbar or inside **⚙️ Settings**, and toggle snow with **❄️ Snow**.\n- **Community & Live Chat:** Click **⚡ 1-Click Demo Sign-In** (or sign in with email/Google/GitHub) to post debates, react with GIFs, and chat live.\n- **Support:** Open **🆘 Request Help** to contact the developer.`;
   }
 
-  return `### ✨ Fusion AI Assistant\nI couldn't find an exact match offline or in live encyclopedic search for **"${q}"**.\n\n- **Tip 1:** Try rephrasing as a direct question (e.g., *"What is quantum computing?"*, *"Who is Nikola Jokic?"*, or *"Calculate 42 * 18"*).\n- **Tip 2:** If you deploy the Firebase Cloud Function (\`askAssistant\`) with your \`OPENAI_API_KEY\` secret, every open-ended prompt routes to full Cloud AI automatically!`;
+  return `### ✨ Fusion AI Assistant\nI couldn't find an exact match for **"${q}"** locally or in live encyclopedic search.\n- Try asking a direct question like *"What is quantum computing?"*, *"Who is Nikola Jokic?"*, or *"Calculate 42 * 18"*.`;
 }
 
 function setupAssistant() {
@@ -4101,7 +3960,8 @@ function setupAssistant() {
       const promptText = chip.getAttribute("data-prompt");
       if (!promptText || !assistantInput || assistantRequestInProgress) return;
       assistantInput.value = promptText;
-      assistantForm?.requestSubmit();
+      if (typeof assistantForm?.requestSubmit === "function") assistantForm.requestSubmit();
+      else assistantForm?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
     });
   });
 
@@ -4136,19 +3996,16 @@ function setupAssistant() {
     let engineUsed = "✨ Fusion Hybrid";
 
     try {
-      const canTryCloud = liveFirebaseAvailable && getAuthMode() === "firebase" && !!firebaseAuth?.currentUser && !!firebaseApp;
-      if (canTryCloud) {
+      if (isLiveMode() && firebaseAuth?.currentUser && firebaseApp) {
         try {
-          const askAssistant = httpsCallable(getFunctions(firebaseApp), "askAssistant");
+          const askAssistant = fb.httpsCallable(fb.getFunctions(firebaseApp), "askAssistant");
           const result = await askAssistant({ messages: assistantHistory, mode: selectedMode });
           const cloudText = typeof result.data?.text === "string" ? result.data.text.trim() : "";
           if (cloudText) {
             answer = cloudText;
             engineUsed = "☁️ Cloud Fusion AI";
           }
-        } catch (cloudErr) {
-          console.info("Cloud AI unavailable, seamlessly switching to Fusion Hybrid Engine:", cloudErr?.code || cloudErr?.message);
-        }
+        } catch {}
       }
 
       if (!answer) {
@@ -4162,12 +4019,10 @@ function setupAssistant() {
       if (assistantEngineBadge) assistantEngineBadge.textContent = engineUsed.includes("Cloud") ? "Cloud Active" : "Fusion Hybrid";
       if (assistantAccessStatus) assistantAccessStatus.textContent = `Answered via ${engineUsed}. Ask a follow-up anytime!`;
       if (assistantInput) assistantInput.value = "";
-    } catch (error) {
+    } catch {
       assistantHistory.pop();
       pendingMessage?.remove();
       addAssistantMessage("Something went wrong generating a response. Please try again.", "assistant-error");
-      if (assistantAccessStatus) assistantAccessStatus.textContent = "Please try again.";
-      console.error("Assistant error:", error);
     } finally {
       assistantRequestInProgress = false;
       if (assistantInput) assistantInput.disabled = false;
@@ -4180,7 +4035,8 @@ function setupAssistant() {
   assistantInput?.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      assistantForm?.requestSubmit();
+      if (typeof assistantForm?.requestSubmit === "function") assistantForm.requestSubmit();
+      else assistantForm?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
     }
   });
 }
@@ -4188,7 +4044,7 @@ function setupAssistant() {
 /* -----------------------------------------------------
  * 17. BOOTSTRAP APP
  * ----------------------------------------------------- */
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   setupThemesAndSnow();
 
   refreshOnlineMemberCount();
@@ -4196,7 +4052,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!event.key || event.key.startsWith(ONLINE_PRESENCE_PREFIX)) refreshOnlineMemberCount();
   });
   window.addEventListener("pagehide", () => {
-    localStorage.removeItem(`${ONLINE_PRESENCE_PREFIX}${onlinePresenceSessionId}`);
+    safeStorage.removeItem(`${ONLINE_PRESENCE_PREFIX}${onlinePresenceSessionId}`);
     refreshOnlineMemberCount();
   });
   window.addEventListener("pageshow", () => updateOnlinePresence(getActiveUser()));
@@ -4209,7 +4065,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (langSelect && signInLanguageSelect) {
     signInLanguageSelect.replaceChildren(...Array.from(langSelect.options, option => option.cloneNode(true)));
   }
-  const savedLanguage = localStorage.getItem("nba_hub_language");
+  const savedLanguage = safeStorage.getItem("nba_hub_language");
   const supportedLanguage = savedLanguage && translations[savedLanguage] ? savedLanguage : "en";
   langSelect?.addEventListener("change", function () { setLanguage(this.value); });
   signInLanguageSelect?.addEventListener("change", function () { setLanguage(this.value); });
@@ -4221,7 +4077,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (signInTimeZoneSelect) {
       signInTimeZoneSelect.replaceChildren(...Array.from(tzSelect.options, option => option.cloneNode(true)));
     }
-    const savedTimeZone = localStorage.getItem("nba_hub_timezone");
+    const savedTimeZone = safeStorage.getItem("nba_hub_timezone");
     if (savedTimeZone && Array.from(tzSelect.options).some(option => option.value === savedTimeZone)) {
       tzSelect.value = savedTimeZone;
     }
@@ -4229,7 +4085,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const syncTimeZone = (source, companion) => {
       if (companion) companion.value = source.value;
-      localStorage.setItem("nba_hub_timezone", source.value);
+      safeStorage.setItem("nba_hub_timezone", source.value);
       updateTimeDisplay();
     };
     tzSelect.addEventListener("change", () => syncTimeZone(tzSelect, signInTimeZoneSelect));
@@ -4264,10 +4120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!/^[\w-]{11}$/.test(videoId)) {
       if (youtubeStatus) youtubeStatus.textContent = "Please enter a valid YouTube video URL or 11-character video ID.";
-      if (youtubePlayer) {
-        youtubePlayer.removeAttribute("src");
-        youtubePlayer.hidden = true;
-      }
+      if (youtubePlayer) { youtubePlayer.removeAttribute("src"); youtubePlayer.hidden = true; }
       return;
     }
     if (youtubePlayer) {
@@ -4396,17 +4249,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   triviaNextBtn?.addEventListener("click", () => {
     if (triviaIndex === triviaRound.length - 1) startTriviaRound();
-    else {
-      triviaIndex += 1;
-      showTriviaQuestion();
-    }
+    else { triviaIndex += 1; showTriviaQuestion(); }
   });
   startTriviaRound();
 
-  // Fusion AI Assistant
   setupAssistant();
 
-  // Help request form
   document.getElementById("helpRequestForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -4421,7 +4269,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (submitButton) submitButton.disabled = true;
     if (status) {
       status.className = "help-request-status";
-      status.textContent = "Sending your request to the developer...";
+      status.textContent = "Sending your request...";
     }
 
     try {
@@ -4429,41 +4277,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (status) {
         status.className = "help-request-status success";
         status.textContent = sent
-          ? "Your request was emailed to the developer. They can reply directly to your email address."
+          ? "Your request was emailed to the developer."
           : "An email draft opened. Press Send so the developer receives it.";
       }
       form.reset();
     } catch (error) {
       if (status) {
         status.className = "help-request-status error";
-        status.textContent = `Could not send your request: ${error.message}`;
-      }
-    } finally {
-      if (submitButton) submitButton.disabled = false;
-    }
-  });
-
-  // Search & player filter
-  document.getElementById("searchBtn")?.addEventListener("click", executeSearch);
-  document.getElementById("searchInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") executeSearch(); });
-  document.getElementById("playerSearch")?.addEventListener("input", function () {
-    const queryStr = this.value.toLowerCase().trim();
-    document.querySelectorAll("#playersList li").forEach((item) => {
-      item.style.display = item.textContent.toLowerCase().includes(queryStr) ? "block" : "none";
-    });
-  });
-
-  refreshRegCaptcha();
-  refreshPostCaptcha();
-  setupAuthListeners();
-  setupConfigModal();
-  setupLiveChat();
-  setupCommunityPosts();
-  setupFeedback();
-  setupAdminPanel();
-  setupJsonManager();
-  setLanguage(supportedLanguage);
-  setupMemberGrowthChart();
-
-  console.log("🎄🏀 NBA Hub initialized! Mode:", getAuthMode());
-});
+        status.textContent = `Could not send your request: ${
