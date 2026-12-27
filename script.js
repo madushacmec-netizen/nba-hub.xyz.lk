@@ -3468,6 +3468,10 @@ function setupThemesAndSnow() {
   const toggleSnowBtn = document.getElementById("toggleSnowBtn");
   const snowCanvas = document.getElementById("christmasSnowCanvas");
 
+  document.addEventListener("DOMContentLoaded", async () => {
+  setupThemesAndSnow();
+  setupSiteFavicon();
+
   const supportedThemes = ["christmas", "default", "dark", "light"];
   const themeLabels = {
     christmas: "🎄 Christmas",
