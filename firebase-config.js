@@ -4,10 +4,10 @@
 // database.rules.json is what protects the data.
 export const firebaseConfig = {
   apiKey: "AIzaSyDWg0VP42Ez5iW6Vm2gQ7LqVr35Qr3MgJk",
-  authDomain: "nba-hub-chess-com-4dcab.firebaseapp.com",
-  databaseURL: "https://nba-hub-chess-com-4dcab-default-rtdb.asia-southeast1.firebasedatabase.app",
+  authDomain: "NBA-HUB-4dcab.firebaseapp.com",
+  databaseURL: "https://NBA-HUB-4dcab-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "nba-hub-chess-com-4dcab",
-  storageBucket: "nba-hub-xyz-lk-4dcab.firebasestorage.app",
+  storageBucket: "NBA-HUB-4dcab.firebasestorage.app",
   messagingSenderId: "373306127324",
   appId: "1:373306127324:web:a1f6104ced4cf70ad11519"
 };
