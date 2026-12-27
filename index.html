@@ -10,8 +10,8 @@
     <meta property="og:description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, AI assistant, and Firebase Authentication." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link id="siteFavicon" rel="icon" type="image/png" href="sandbox:/mnt/data/0c581b84-159e-4e16-b3ae-5805c4e11f3e.webp" />
-    <link rel="apple-touch-icon" href="sandbox:/mnt/data/0c581b84-159e-4e16-b3ae-5805c4e11f3e.webp" />
+    <link id="siteFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='3' y='6' width='18' height='52' rx='6' fill='%23002D72'/%3E%3Cpath d='M12 6h4a5 5 0 0 1 5 5v42a5 5 0 0 1-5 5h-4z' fill='%23C8102E'/%3E%3Ccircle cx='12' cy='22' r='4.2' fill='%23ffffff'/%3E%3Cpath d='M9 28c3.5 0 6 3 6 8l-1.5 14h-4l1-12-2.5-1z' fill='%23ffffff'/%3E%3Ccircle cx='17.5' cy='34' r='2.8' fill='%23ffffff'/%3E%3Ctext x='24' y='43' font-family='Arial Black,Impact,sans-serif' font-weight='900' font-style='italic' font-size='21' fill='%23002D72'%3EHUB%3C/text%3E%3C/svg%3E" />
+    <link rel="apple-touch-icon" href="hub-logo.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body data-theme="christmas">
@@ -111,8 +111,8 @@
             <button id="signInBtn" type="button">
               🔑 Sign In
             </button>
-            <button id="demoSignInBtn" type="button" class="btn-secondary">
-             ⚡ 1-Click Demo Sign-In
+            <button id="demoSignInBtn" type="button" class="btn-secondary" title="Sign in instantly in local Sandbox Mode">
+              ⚡ 1-Click Demo Sign-In
             </button>
             <button id="showRegisterBtn" type="button" class="btn-secondary">
               ✨ Register
@@ -426,7 +426,7 @@
             </p>
             <form id="assistantForm" class="assistant-form">
               <label class="sr-only" for="assistantQuestion">Ask NBA Hub Fusion AI</label>
-              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Ask anything (e.g. 'Compare Curry and Jordan', '24 * 12 / 3', 'Who invented basketball?')..." autocomplete="off" required></textarea>
+              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Ask anything (e.g. 'Compare Curry and Jordan', '25% of 80', 'Why is the sky blue?')..." autocomplete="off" required></textarea>
               <button type="submit" class="btn-primary">Send</button>
             </form>
           </div>
@@ -1316,12 +1316,13 @@
       <p class="site-created-date">Site created: December 12, 2026.</p>
     </footer>
 
-    <!-- Public Firebase web-app config (no provider secrets) -->
+    <!-- Toast Notification Container -->
     <div id="toastNotification" class="toast-notification" role="status" aria-live="polite"></div>
+
+    <!-- Public Firebase web-app config (no provider secrets) -->
     <script src="firebase-config.js"></script>
 
-    <!-- App Scripts (ES Module) -->
+    <!-- App Scripts -->
     <script defer src="script.js"></script>
   </body>
 </html>
-
