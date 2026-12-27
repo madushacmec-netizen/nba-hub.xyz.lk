@@ -769,13 +769,6 @@ button.btn-danger:hover {
   display: block;
 }
 
-.auth-feedback.info {
-  background: rgba(56, 189, 248, 0.14);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  display: block;
-}
-
 /* Search Bar */
 .search-container {
   display: flex;
@@ -2704,6 +2697,7 @@ body[data-theme="christmas"] .music-genre-card h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
 .toast-notification {
   position: fixed;
   bottom: 22px;
@@ -2733,6 +2727,9 @@ body[data-theme="christmas"] .music-genre-card h3 {
   border-color: #ef4444;
 }
 
+.toast-notification.success {
+  border-color: #22c55e;
+}
 .toast-notification.success {
   border-color: #22c55e;
 }
