@@ -12,63 +12,51 @@
 const memoryStorage = new Map();
 const safeStorage = {
   getItem(key) {
-    try {
-      return window.localStorage.getItem(key);
-    } catch {
-      return memoryStorage.has(key) ? memoryStorage.get(key) : null;
-    }
+    try { return window.localStorage.getItem(key); }
+    catch { return memoryStorage.has(key) ? memoryStorage.get(key) : null; }
   },
   setItem(key, value) {
-    try {
-      window.localStorage.setItem(key, String(value));
-    } catch {
-      memoryStorage.set(key, String(value));
-    }
+    try { window.localStorage.setItem(key, String(value)); }
+    catch { memoryStorage.set(key, String(value)); }
   },
   removeItem(key) {
-    try {
-      window.localStorage.removeItem(key);
-    } catch {
-      memoryStorage.delete(key);
-    }
+    try { window.localStorage.removeItem(key); }
+    catch { memoryStorage.delete(key); }
   },
   keys() {
-    try {
-      return Object.keys(window.localStorage);
-    } catch {
-      return Array.from(memoryStorage.keys());
-    }
+    try { return Object.keys(window.localStorage); }
+    catch { return Array.from(memoryStorage.keys()); }
   }
 };
 
 const memorySession = new Map();
 const safeSession = {
   getItem(key) {
-    try {
-      return window.sessionStorage.getItem(key);
-    } catch {
-      return memorySession.has(key) ? memorySession.get(key) : null;
-    }
+    try { return window.sessionStorage.getItem(key); }
+    catch { return memorySession.has(key) ? memorySession.get(key) : null; }
   },
   setItem(key, value) {
-    try {
-      window.sessionStorage.setItem(key, String(value));
-    } catch {
-      memorySession.set(key, String(value));
-    }
+    try { window.sessionStorage.setItem(key, String(value)); }
+    catch { memorySession.set(key, String(value)); }
   }
 };
 
 let toastTimer = null;
 function showToast(message, type = "info") {
-  const el = document.getElementById("toastNotification");
+  let el = document.getElementById("toastNotification");
+  if (!el && document.body) {
+    el = document.createElement("div");
+    el.id = "toastNotification";
+    el.className = "toast-notification";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+  }
   if (!el) return;
   el.textContent = message;
   el.className = `toast-notification visible ${type}`;
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    el.classList.remove("visible");
-  }, 3600);
+  toastTimer = setTimeout(() => { el.classList.remove("visible"); }, 3600);
 }
 
 /* -----------------------------------------------------
@@ -338,13 +326,9 @@ function isDevAdmin(user) {
 
 async function isDevWithQuestions(user) {
   if (!isDevAdmin(user)) return false;
-  if (safeSession.getItem("nba_dev_verified") === user.email.toLowerCase().trim()) {
-    return true;
-  }
+  if (safeSession.getItem("nba_dev_verified") === user.email.toLowerCase().trim()) return true;
   const questionsCorrect = await checkDevQuestions();
-  if (questionsCorrect) {
-    safeSession.setItem("nba_dev_verified", user.email.toLowerCase().trim());
-  }
+  if (questionsCorrect) safeSession.setItem("nba_dev_verified", user.email.toLowerCase().trim());
   return questionsCorrect;
 }
 
@@ -356,11 +340,7 @@ function checkDevQuestions() {
     const q1Input = document.getElementById("devQ1");
     const q2Input = document.getElementById("devQ2");
     const q3Input = document.getElementById("devQ3");
-
-    if (!modal || !submitBtn || !cancelBtn || !q1Input || !q2Input || !q3Input) {
-      resolve(false);
-      return;
-    }
+    if (!modal || !submitBtn || !cancelBtn || !q1Input || !q2Input || !q3Input) return resolve(false);
 
     q1Input.value = "";
     q2Input.value = "";
@@ -445,17 +425,10 @@ function refreshFeedbackCaptcha() {
 function getPublicFirebaseConfig() {
   const config = window.NBA_FIREBASE_CONFIG;
   if (
-    !config
-    || typeof config !== "object"
-    || typeof config.apiKey !== "string"
-    || !config.apiKey
-    || config.apiKey.includes("YOUR_")
-    || typeof config.projectId !== "string"
-    || !config.projectId
-    || config.projectId.includes("YOUR_")
-  ) {
-    return null;
-  }
+    !config || typeof config !== "object"
+    || typeof config.apiKey !== "string" || !config.apiKey || config.apiKey.includes("YOUR_")
+    || typeof config.projectId !== "string" || !config.projectId || config.projectId.includes("YOUR_")
+  ) return null;
   return config;
 }
 
@@ -464,24 +437,16 @@ function getAuthMode() {
   const mode = safeStorage.getItem("nba_auth_mode");
   if (mode === "demo") return "demo";
   if (mode === "firebase") return "firebase";
-
   const saved = safeStorage.getItem("nba_firebase_config");
   if (!saved) return getPublicFirebaseConfig() ? "firebase" : "demo";
-
   try {
     const parsed = JSON.parse(saved);
-    if (!parsed.apiKey || parsed.apiKey.includes("Dummy") || parsed.apiKey.includes("YOUR_API_KEY")) {
-      return "demo";
-    }
-  } catch {
-    return "demo";
-  }
+    if (!parsed.apiKey || parsed.apiKey.includes("Dummy") || parsed.apiKey.includes("YOUR_API_KEY")) return "demo";
+  } catch { return "demo"; }
   return "firebase";
 }
 
-function setAuthMode(mode) {
-  safeStorage.setItem("nba_auth_mode", mode);
-}
+function setAuthMode(mode) { safeStorage.setItem("nba_auth_mode", mode); }
 
 function getStoredFirebaseConfig() {
   try {
@@ -513,10 +478,7 @@ function isLiveMode() {
 async function initFirebase() {
   if (getAuthMode() !== "firebase") return false;
   const config = getStoredFirebaseConfig();
-  if (!config || !config.apiKey || config.apiKey.includes("Dummy") || config.apiKey.includes("YOUR_")) {
-    return false;
-  }
-
+  if (!config || !config.apiKey || config.apiKey.includes("Dummy") || config.apiKey.includes("YOUR_")) return false;
   try {
     const [appMod, authMod, fsMod, stMod, fnMod] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
@@ -526,17 +488,12 @@ async function initFirebase() {
       import("https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js")
     ]);
     fb = { ...appMod, ...authMod, ...fsMod, ...stMod, ...fnMod };
-
     const existingApps = fb.getApps();
     firebaseApp = existingApps.length > 0 ? existingApps[0] : fb.initializeApp(config);
     firebaseAuth = fb.getAuth(firebaseApp);
     firestoreDb = fb.getFirestore(firebaseApp);
     if (config.storageBucket) {
-      try {
-        firebaseStorage = fb.getStorage(firebaseApp);
-      } catch (storageError) {
-        console.warn("Firebase Storage unavailable:", storageError);
-      }
+      try { firebaseStorage = fb.getStorage(firebaseApp); } catch (e) { console.warn("Firebase Storage unavailable:", e); }
     }
     fb.setPersistence(firebaseAuth, fb.browserLocalPersistence).catch(() => {});
     liveFirebaseAvailable = true;
@@ -554,24 +511,14 @@ async function initFirebase() {
 const SandboxAuth = {
   listeners: [],
   getCurrentUser() {
-    try {
-      const raw = safeStorage.getItem("nba_sandbox_session");
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+    try { const raw = safeStorage.getItem("nba_sandbox_session"); return raw ? JSON.parse(raw) : null; }
+    catch { return null; }
   },
   getUsers() {
-    try {
-      const raw = safeStorage.getItem("nba_sandbox_users");
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
+    try { const raw = safeStorage.getItem("nba_sandbox_users"); return raw ? JSON.parse(raw) : {}; }
+    catch { return {}; }
   },
-  saveUsers(users) {
-    safeStorage.setItem("nba_sandbox_users", JSON.stringify(users));
-  },
+  saveUsers(users) { safeStorage.setItem("nba_sandbox_users", JSON.stringify(users)); },
   setCurrentUser(user) {
     if (user) safeStorage.setItem("nba_sandbox_session", JSON.stringify(user));
     else safeStorage.removeItem("nba_sandbox_session");
@@ -580,14 +527,10 @@ const SandboxAuth = {
   onAuthStateChanged(cb) {
     this.listeners.push(cb);
     cb(this.getCurrentUser());
-    return () => {
-      this.listeners = this.listeners.filter(l => l !== cb);
-    };
+    return () => { this.listeners = this.listeners.filter(l => l !== cb); };
   },
   notify(user) {
-    this.listeners.forEach(cb => {
-      try { cb(user); } catch (e) { console.error(e); }
-    });
+    this.listeners.forEach(cb => { try { cb(user); } catch (e) { console.error(e); } });
   },
   async signIn(email, password) {
     const users = this.getUsers();
@@ -597,12 +540,7 @@ const SandboxAuth = {
       err.code = "auth/invalid-credential";
       throw err;
     }
-    const sessionUser = {
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      emailVerified: !!user.emailVerified
-    };
+    const sessionUser = { uid: user.uid, email: user.email, displayName: user.displayName, photoURL: user.photoURL || null, emailVerified: !!user.emailVerified };
     this.setCurrentUser(sessionUser);
     return { user: sessionUser };
   },
@@ -610,23 +548,11 @@ const SandboxAuth = {
     const demoEmail = "fan@nba.com";
     const users = this.getUsers();
     if (!users[demoEmail]) {
-      users[demoEmail] = {
-        uid: "demo_fan_2026",
-        email: demoEmail,
-        displayName: "Holiday Hoops Fan",
-        password: "demo-password-local",
-        emailVerified: true,
-        createdAt: new Date().toISOString()
-      };
+      users[demoEmail] = { uid: "demo_fan_2026", email: demoEmail, displayName: "Holiday Hoops Fan", password: "demo-password-local", emailVerified: true, createdAt: new Date().toISOString() };
       this.saveUsers(users);
     }
     const u = users[demoEmail];
-    const sessionUser = {
-      uid: u.uid,
-      email: u.email,
-      displayName: u.displayName,
-      emailVerified: true
-    };
+    const sessionUser = { uid: u.uid, email: u.email, displayName: u.displayName, photoURL: u.photoURL || null, emailVerified: true };
     this.setCurrentUser(sessionUser);
     return { user: sessionUser };
   },
@@ -638,43 +564,25 @@ const SandboxAuth = {
       err.code = "auth/email-already-in-use";
       throw err;
     }
-    const newUser = {
-      uid: "user_" + Math.random().toString(36).substring(2, 9),
-      email,
-      displayName,
-      password,
-      emailVerified: false,
-      createdAt: new Date().toISOString()
-    };
+    const newUser = { uid: "user_" + Math.random().toString(36).substring(2, 9), email, displayName, password, emailVerified: false, createdAt: new Date().toISOString() };
     users[lowerEmail] = newUser;
     this.saveUsers(users);
-    const sessionUser = {
-      uid: newUser.uid,
-      email: newUser.email,
-      displayName: newUser.displayName,
-      emailVerified: false
-    };
+    const sessionUser = { uid: newUser.uid, email: newUser.email, displayName: newUser.displayName, photoURL: null, emailVerified: false };
     this.setCurrentUser(sessionUser);
     return { user: sessionUser };
   },
-  async signOut() {
-    this.setCurrentUser(null);
-  },
+  async signOut() { this.setCurrentUser(null); },
   async verifyEmail() {
     const current = this.getCurrentUser();
     if (!current) return;
     const users = this.getUsers();
     const lower = current.email.toLowerCase();
-    if (users[lower]) {
-      users[lower].emailVerified = true;
-      this.saveUsers(users);
-    }
+    if (users[lower]) { users[lower].emailVerified = true; this.saveUsers(users); }
     current.emailVerified = true;
     this.setCurrentUser(current);
   },
   async resetPassword(email) {
-    const users = this.getUsers();
-    if (!users[email.toLowerCase()]) {
+    if (!this.getUsers()[email.toLowerCase()]) {
       const err = new Error("No account found with this email.");
       err.code = "auth/user-not-found";
       throw err;
@@ -703,30 +611,22 @@ const SandboxAuth = {
  * ----------------------------------------------------- */
 function getUserProfileMeta(uid) {
   if (!uid) return {};
-  try {
-    const raw = safeStorage.getItem(`nba_profile_meta_${uid}`);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+  try { const raw = safeStorage.getItem(`nba_profile_meta_${uid}`); return raw ? JSON.parse(raw) : {}; }
+  catch { return {}; }
 }
 
 function saveUserProfileMeta(uid, meta) {
   if (!uid) return meta;
   try {
-    const existing = getUserProfileMeta(uid);
-    const updated = { ...existing, ...meta };
+    const updated = { ...getUserProfileMeta(uid), ...meta };
     safeStorage.setItem(`nba_profile_meta_${uid}`, JSON.stringify(updated));
     return updated;
-  } catch {
-    return meta;
-  }
+  } catch { return meta; }
 }
 
 function updateMemberCount(user, isLive) {
   const countEl = document.getElementById("memberCount");
   if (!countEl) return;
-
   if (user && isLive) {
     try {
       const savedMembers = JSON.parse(safeStorage.getItem("nba_seen_members_v1") || "[]");
@@ -745,7 +645,6 @@ function updateMemberCount(user, isLive) {
       }
     } catch {}
   }
-
   let count = 0;
   if (isLive) {
     try {
@@ -761,47 +660,30 @@ function updateMemberCount(user, isLive) {
 
 function getMemberJoinDates() {
   if (!isLiveMode()) {
-    return Object.values(SandboxAuth.getUsers())
-      .map(user => user.createdAt)
-      .filter(value => value && !Number.isNaN(new Date(value).getTime()))
-      .map(value => new Date(value));
+    return Object.values(SandboxAuth.getUsers()).map(u => u.createdAt).filter(v => v && !Number.isNaN(new Date(v).getTime())).map(v => new Date(v));
   }
   try {
     const raw = JSON.parse(safeStorage.getItem("nba_member_join_dates_v1") || "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
-    return Object.values(raw)
-      .filter(value => value && !Number.isNaN(new Date(value).getTime()))
-      .map(value => new Date(value));
-  } catch {
-    return [];
-  }
+    return Object.values(raw).filter(v => v && !Number.isNaN(new Date(v).getTime())).map(v => new Date(v));
+  } catch { return []; }
 }
 
 let memberGrowthPeriod = "day";
-
 function getGrowthBuckets(period, now = new Date()) {
   const bucketCount = period === "day" ? 14 : period === "week" || period === "month" ? 12 : 5;
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfWeek = date => {
-    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    return start;
-  };
-
+  const startOfWeek = d => { const s = new Date(d.getFullYear(), d.getMonth(), d.getDate()); s.setDate(s.getDate() - ((s.getDay() + 6) % 7)); return s; };
   return Array.from({ length: bucketCount }, (_, index) => {
     const offset = index - bucketCount + 1;
     let start, next, label;
     if (period === "day") {
-      start = new Date(end);
-      start.setDate(start.getDate() + offset);
-      next = new Date(start);
-      next.setDate(next.getDate() + 1);
+      start = new Date(end); start.setDate(start.getDate() + offset);
+      next = new Date(start); next.setDate(next.getDate() + 1);
       label = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     } else if (period === "week") {
-      start = startOfWeek(end);
-      start.setDate(start.getDate() + offset * 7);
-      next = new Date(start);
-      next.setDate(next.getDate() + 7);
+      start = startOfWeek(end); start.setDate(start.getDate() + offset * 7);
+      next = new Date(start); next.setDate(next.getDate() + 7);
       label = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     } else if (period === "month") {
       start = new Date(end.getFullYear(), end.getMonth() + offset, 1);
@@ -824,84 +706,64 @@ function renderMemberGrowthChart() {
     const bucket = buckets.find(item => joinedAt >= item.start && joinedAt < item.next);
     if (bucket) bucket.count += 1;
   });
-
   const summary = document.getElementById("memberGrowthSummary");
-  const rangeTotal = buckets.reduce((total, bucket) => total + bucket.count, 0);
+  const rangeTotal = buckets.reduce((t, b) => t + b.count, 0);
   if (summary) {
     const periodLabel = { day: "14 days", week: "12 weeks", month: "12 months", year: "5 years" }[memberGrowthPeriod];
     summary.textContent = `${rangeTotal} member${rangeTotal === 1 ? "" : "s"} joined in the selected ${periodLabel}.`;
   }
-
   const width = 720, height = 250, left = 44, right = 12, top = 14, bottom = 40;
-  const plotWidth = width - left - right;
-  const plotHeight = height - top - bottom;
-  const maxValue = Math.max(1, ...buckets.map(bucket => bucket.count));
-  const points = buckets.map((bucket, index) => ({
-    x: left + (buckets.length === 1 ? plotWidth / 2 : (index / (buckets.length - 1)) * plotWidth),
-    y: top + plotHeight - (bucket.count / maxValue) * plotHeight,
-    ...bucket
+  const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  const maxValue = Math.max(1, ...buckets.map(b => b.count));
+  const points = buckets.map((b, i) => ({
+    x: left + (buckets.length === 1 ? plotWidth / 2 : (i / (buckets.length - 1)) * plotWidth),
+    y: top + plotHeight - (b.count / maxValue) * plotHeight, ...b
   }));
-
   const svgNs = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNs, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("role", "presentation");
   svg.setAttribute("class", "member-growth-svg");
 
-  [0, Math.ceil(maxValue / 2), maxValue].filter((v, i, arr) => arr.indexOf(v) === i).forEach(value => {
-    const y = top + plotHeight - (value / maxValue) * plotHeight;
+  [0, Math.ceil(maxValue / 2), maxValue].filter((v, i, a) => a.indexOf(v) === i).forEach(val => {
+    const y = top + plotHeight - (val / maxValue) * plotHeight;
     const line = document.createElementNS(svgNs, "line");
-    line.setAttribute("x1", String(left));
-    line.setAttribute("x2", String(width - right));
-    line.setAttribute("y1", String(y));
-    line.setAttribute("y2", String(y));
+    line.setAttribute("x1", String(left)); line.setAttribute("x2", String(width - right));
+    line.setAttribute("y1", String(y)); line.setAttribute("y2", String(y));
     line.setAttribute("class", "member-growth-gridline");
     svg.appendChild(line);
-
     const label = document.createElementNS(svgNs, "text");
-    label.setAttribute("x", String(left - 10));
-    label.setAttribute("y", String(y + 4));
-    label.setAttribute("text-anchor", "end");
-    label.setAttribute("class", "member-growth-axis-label");
-    label.textContent = String(value);
+    label.setAttribute("x", String(left - 10)); label.setAttribute("y", String(y + 4));
+    label.setAttribute("text-anchor", "end"); label.setAttribute("class", "member-growth-axis-label");
+    label.textContent = String(val);
     svg.appendChild(label);
   });
-
   const path = document.createElementNS(svgNs, "polyline");
   path.setAttribute("points", points.map(p => `${p.x},${p.y}`).join(" "));
   path.setAttribute("class", "member-growth-line");
   svg.appendChild(path);
-
-  points.forEach((point, index) => {
-    const circle = document.createElementNS(svgNs, "circle");
-    circle.setAttribute("cx", String(point.x));
-    circle.setAttribute("cy", String(point.y));
-    circle.setAttribute("r", "3.5");
-    circle.setAttribute("class", "member-growth-point");
-    const title = document.createElementNS(svgNs, "title");
-    title.textContent = `${point.label}: ${point.count} joined`;
-    circle.appendChild(title);
-    svg.appendChild(circle);
-    if (index % Math.ceil(points.length / 7) === 0 || index === points.length - 1) {
-      const label = document.createElementNS(svgNs, "text");
-      label.setAttribute("x", String(point.x));
-      label.setAttribute("y", String(height - 12));
-      label.setAttribute("text-anchor", "middle");
-      label.setAttribute("class", "member-growth-axis-label");
-      label.textContent = point.label;
-      svg.appendChild(label);
+  points.forEach((p, i) => {
+    const c = document.createElementNS(svgNs, "circle");
+    c.setAttribute("cx", String(p.x)); c.setAttribute("cy", String(p.y)); c.setAttribute("r", "3.5");
+    c.setAttribute("class", "member-growth-point");
+    const t = document.createElementNS(svgNs, "title"); t.textContent = `${p.label}: ${p.count} joined`;
+    c.appendChild(t); svg.appendChild(c);
+    if (i % Math.ceil(points.length / 7) === 0 || i === points.length - 1) {
+      const l = document.createElementNS(svgNs, "text");
+      l.setAttribute("x", String(p.x)); l.setAttribute("y", String(height - 12));
+      l.setAttribute("text-anchor", "middle"); l.setAttribute("class", "member-growth-axis-label");
+      l.textContent = p.label; svg.appendChild(l);
     }
   });
-
   chart.replaceChildren(svg);
 }
 
 function setupMemberGrowthChart() {
-  document.querySelectorAll(".growth-period-btn").forEach(button => {
-    button.addEventListener("click", () => {
-      memberGrowthPeriod = button.dataset.period || "day";
+  document.querySelectorAll(".growth-period-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      memberGrowthPeriod = btn.dataset.period || "day";
       document.querySelectorAll(".growth-period-btn").forEach(item => {
-        const active = item === button;
+        const active = item === btn;
         item.classList.toggle("active", active);
         item.setAttribute("aria-pressed", String(active));
       });
@@ -921,11 +783,8 @@ function getOnlineMemberIds() {
     for (const key of safeStorage.keys()) {
       if (!key || !key.startsWith(ONLINE_PRESENCE_PREFIX)) continue;
       const entry = JSON.parse(safeStorage.getItem(key) || "null");
-      if (entry && typeof entry.memberId === "string" && entry.lastSeen >= minimumLastSeen) {
-        onlineIds.add(entry.memberId);
-      } else if (entry) {
-        safeStorage.removeItem(key);
-      }
+      if (entry && typeof entry.memberId === "string" && entry.lastSeen >= minimumLastSeen) onlineIds.add(entry.memberId);
+      else if (entry) safeStorage.removeItem(key);
     }
   } catch {}
   return onlineIds;
@@ -944,9 +803,7 @@ function updateOnlinePresence(user) {
   refreshOnlineMemberCount();
 }
 
-function getActiveUser() {
-  return isLiveMode() ? firebaseAuth.currentUser : SandboxAuth.getCurrentUser();
-}
+function getActiveUser() { return isLiveMode() ? firebaseAuth.currentUser : SandboxAuth.getCurrentUser(); }
 
 /* -----------------------------------------------------
  * 4. HUMAN-FRIENDLY ERROR MESSAGING
@@ -955,14 +812,12 @@ function getFirebaseErrorMessage(error) {
   if (!error) return "An unexpected error occurred.";
   const rawMsg = (error.message || "").toLowerCase();
   const code = (error.code || "").toLowerCase();
-
   if (rawMsg.includes("api-key-not-valid") || rawMsg.includes("invalid-api-key") || code.includes("api-key-not-valid") || code.includes("invalid-api-key")) {
     return `⚠️ Firebase API Key is not configured yet! Click "⚙️ Firebase Setup" or use Instant Demo Mode.`;
   }
   if (rawMsg.includes("unauthorized-domain") || code.includes("unauthorized-domain")) {
     return `🔒 Domain Unauthorized: Add '${window.location.hostname}' in Firebase Console > Authentication > Settings > Authorized Domains.`;
   }
-
   const errorMessages = {
     "auth/email-already-in-use": "This email address is already registered. Please sign in or reset your password.",
     "auth/invalid-email": "The email format is invalid. Please check and try again.",
@@ -980,7 +835,6 @@ function getFirebaseErrorMessage(error) {
     "auth/account-exists-with-different-credential": "This email already uses another sign-in method.",
     "auth/credential-already-in-use": "This account is already linked to another member account."
   };
-
   return errorMessages[code] || error.message || "Authentication failed. Code: " + (error.code || "unknown");
 }
 
@@ -990,7 +844,6 @@ function getFirebaseErrorMessage(error) {
 function showAuthMessage(text, isSuccess = false, showSwitchToDemo = false, extraAction = null) {
   const msgEl = document.getElementById("authMessage");
   if (!msgEl) return;
-
   let content = `<span>${escapeHtml(text)}</span>`;
   if (showSwitchToDemo) {
     content += ` <button id="quickSwitchToDemoBtn" type="button" style="margin-left: 8px; padding: 4px 10px; font-size: 12px; background: #00d9ff; color: #000; border-radius: 6px; font-weight: bold; cursor: pointer;">⚡ Use Instant Demo Mode</button>`;
@@ -998,16 +851,10 @@ function showAuthMessage(text, isSuccess = false, showSwitchToDemo = false, extr
   if (extraAction && extraAction.id && extraAction.label) {
     content += ` <button id="${escapeHtml(extraAction.id)}" type="button" style="margin-left: 8px; padding: 4px 12px; font-size: 12px; background: #00d9ff; color: #050b14; border-radius: 6px; font-weight: 700; cursor: pointer; border: none;">${escapeHtml(extraAction.label)}</button>`;
   }
-
   msgEl.innerHTML = content;
   msgEl.className = isSuccess ? "success" : "error";
   msgEl.style.display = "block";
-
-  document.getElementById("quickSwitchToDemoBtn")?.addEventListener("click", () => {
-    setAuthMode("demo");
-    window.location.reload();
-  });
-
+  document.getElementById("quickSwitchToDemoBtn")?.addEventListener("click", () => { setAuthMode("demo"); window.location.reload(); });
   if (extraAction && extraAction.id && typeof extraAction.onClick === "function") {
     document.getElementById(extraAction.id)?.addEventListener("click", extraAction.onClick);
   }
@@ -1025,7 +872,6 @@ function clearAuthMessage() {
  * 6. LANGUAGE & LOCALIZATION CONTROLLER
  * ----------------------------------------------------- */
 let currentLocale = "en";
-
 function setLanguage(lang) {
   const fallback = translations.en;
   const trans = translations[lang] || fallback;
@@ -1033,16 +879,9 @@ function setLanguage(lang) {
   safeStorage.setItem("nba_hub_language", lang);
   ["languageSelect", "signInLanguageSelect"].forEach(id => {
     const select = document.getElementById(id);
-    if (select && Array.from(select.options).some(option => option.value === lang)) {
-      select.value = lang;
-    }
+    if (select && Array.from(select.options).some(o => o.value === lang)) select.value = lang;
   });
-
-  const updateText = (id, text) => {
-    const el = document.getElementById(id);
-    if (el && text) el.textContent = text;
-  };
-
+  const updateText = (id, text) => { const el = document.getElementById(id); if (el && text) el.textContent = text; };
   updateText("mainTitle", trans.mainTitle || fallback.mainTitle);
   updateText("timeZoneLabel", trans.timeZoneLabel || fallback.timeZoneLabel);
   updateText("languageLabel", trans.languageLabel || fallback.languageLabel);
@@ -1057,15 +896,10 @@ function setLanguage(lang) {
 
   const factPara = document.getElementById("factPara");
   if (factPara) {
-    const prefix = trans.factPara || fallback.factPara;
-    const fact = trans.nbaFact || fallback.nbaFact;
-    factPara.innerHTML = `${escapeHtml(prefix)} <span id="nbaFact" style="color:#00d9ff; font-weight:600;">${escapeHtml(fact)}</span>`;
+    factPara.innerHTML = `${escapeHtml(trans.factPara || fallback.factPara)} <span id="nbaFact" style="color:#00d9ff; font-weight:600;">${escapeHtml(trans.nbaFact || fallback.nbaFact)}</span>`;
   }
-
   const todayList = document.getElementById("todayNewsList");
-  if (todayList) {
-    todayList.innerHTML = (trans.todayNews || fallback.todayNews).map(item => `<li>🏀 ${escapeHtml(item)}</li>`).join("");
-  }
+  if (todayList) todayList.innerHTML = (trans.todayNews || fallback.todayNews).map(item => `<li>🏀 ${escapeHtml(item)}</li>`).join("");
 
   const playersList = document.getElementById("playersList");
   if (playersList) {
@@ -1074,11 +908,8 @@ function setLanguage(lang) {
       return `<li><strong style="color:#00d9ff;">${escapeHtml(parts[0])}</strong>: ${escapeHtml(parts.slice(1).join(" - "))}</li>`;
     }).join("");
   }
-
   const generalNewsList = document.getElementById("generalNewsList");
-  if (generalNewsList) {
-    generalNewsList.innerHTML = (trans.news || fallback.news).map(item => `<li>📰 ${escapeHtml(item)}</li>`).join("");
-  }
+  if (generalNewsList) generalNewsList.innerHTML = (trans.news || fallback.news).map(item => `<li>📰 ${escapeHtml(item)}</li>`).join("");
 
   const teamsList = document.getElementById("teamsList");
   if (teamsList) {
@@ -1089,7 +920,6 @@ function setLanguage(lang) {
       return `<li><strong style="color:#00d9ff;">${escapeHtml(teamName)}:</strong>${escapeHtml(rest)}</li>`;
     }).join("");
   }
-
   const arenasList = document.getElementById("arenasList");
   if (arenasList) {
     arenasList.innerHTML = (trans.arenas || fallback.arenas).map(item => {
@@ -1099,24 +929,16 @@ function setLanguage(lang) {
       return `<li><span>${escapeHtml(text)}</span> <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="margin-left: 8px;">📍 ${escapeHtml(linkText)}</a></li>`;
     }).join("");
   }
-
   const storeList = document.getElementById("storeList");
   if (storeList) {
     storeList.innerHTML = (trans.store || fallback.store).map(item => `
       <div class="store-card">
-        <div>
-          <h4 style="margin:0 0 6px 0;">🏀 NBA Equipment</h4>
-          <p style="margin:0; font-size:14px;">${escapeHtml(item.text)}</p>
-        </div>
+        <div><h4 style="margin:0 0 6px 0;">🏀 NBA Equipment</h4><p style="margin:0; font-size:14px;">${escapeHtml(item.text)}</p></div>
         <a href="${escapeHtml(item.url || "https://store.nba.com")}" target="_blank" rel="noopener noreferrer">🛍️ ${escapeHtml(item.link || "Shop Now")}</a>
       </div>`).join("");
   }
-
   const contactsUl = document.getElementById("contactsList");
-  if (contactsUl) {
-    contactsUl.innerHTML = (trans.contacts || fallback.contacts).map(item => `<li>${escapeHtml(item)}</li>`).join("");
-  }
-
+  if (contactsUl) contactsUl.innerHTML = (trans.contacts || fallback.contacts).map(item => `<li>${escapeHtml(item)}</li>`).join("");
   updateTimeDisplay();
 }
 
@@ -1129,23 +951,14 @@ function updateTimeDisplay() {
   const now = new Date();
   try {
     const formatted = new Intl.DateTimeFormat(currentLocale, {
-      timeZone,
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true
+      timeZone, weekday: "short", year: "numeric", month: "short", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
     }).format(now);
     const clockEl = document.getElementById("currentTime");
     if (clockEl) {
       clockEl.innerHTML = `🕒 <strong>${escapeHtml(formatted)}</strong> <span style="color:#94a3b8; font-size:13px;">(${escapeHtml(timeZone.replace(/_/g, " "))})</span>`;
     }
-  } catch (err) {
-    console.error("Time format error:", err);
-  }
+  } catch (err) { console.error("Time format error:", err); }
 }
 
 /* -----------------------------------------------------
@@ -1155,37 +968,25 @@ function executeSearch() {
   const searchInput = document.getElementById("searchInput");
   const resultsContainer = document.getElementById("searchResults");
   if (!searchInput || !resultsContainer) return;
-
   const rawQuery = searchInput.value.trim();
   const queryLower = rawQuery.toLowerCase();
   resultsContainer.innerHTML = "";
-  if (!queryLower) {
-    resultsContainer.style.display = "none";
-    return;
-  }
+  if (!queryLower) { resultsContainer.style.display = "none"; return; }
 
   const results = [];
   const en = translations.en;
-  (en.teams || []).forEach(team => {
-    if (team.toLowerCase().includes(queryLower)) results.push(`<p><strong>🛡️ Team:</strong> ${escapeHtml(team)}</p>`);
-  });
-  (en.players || []).forEach(player => {
-    if (player.toLowerCase().includes(queryLower)) results.push(`<p><strong>⭐ Player:</strong> ${escapeHtml(player)}</p>`);
-  });
-  [...(en.todayNews || []), ...(en.news || [])].forEach(news => {
-    if (news.toLowerCase().includes(queryLower)) results.push(`<p><strong>📰 News:</strong> ${escapeHtml(news)}</p>`);
-  });
-  (en.arenas || []).forEach(arena => {
-    const text = typeof arena === "object" ? arena.text : arena;
+  (en.teams || []).forEach(t => { if (t.toLowerCase().includes(queryLower)) results.push(`<p><strong>🛡️ Team:</strong> ${escapeHtml(t)}</p>`); });
+  (en.players || []).forEach(p => { if (p.toLowerCase().includes(queryLower)) results.push(`<p><strong>⭐ Player:</strong> ${escapeHtml(p)}</p>`); });
+  [...(en.todayNews || []), ...(en.news || [])].forEach(n => { if (n.toLowerCase().includes(queryLower)) results.push(`<p><strong>📰 News:</strong> ${escapeHtml(n)}</p>`); });
+  (en.arenas || []).forEach(a => {
+    const text = typeof a === "object" ? a.text : a;
     if (text.toLowerCase().includes(queryLower)) results.push(`<p><strong>🏟️ Arena:</strong> ${escapeHtml(text)}</p>`);
   });
 
   const safeQuery = escapeHtml(rawQuery);
-  if (results.length > 0) {
-    resultsContainer.innerHTML = `<h4 style="margin:0 0 10px 0; color:#fbbf24;">Found ${results.length} result(s) for "${safeQuery}":</h4>` + results.join("");
-  } else {
-    resultsContainer.innerHTML = `<p style="color:#f87171;">No matching records found for "${safeQuery}". Try searching for 'Lakers', 'Curry', or 'Garden'.</p>`;
-  }
+  resultsContainer.innerHTML = results.length > 0
+    ? `<h4 style="margin:0 0 10px 0; color:#fbbf24;">Found ${results.length} result(s) for "${safeQuery}":</h4>` + results.join("")
+    : `<p style="color:#f87171;">No matching records found for "${safeQuery}". Try searching for 'Lakers', 'Curry', or 'Garden'.</p>`;
   resultsContainer.style.display = "block";
 }
 
@@ -1211,14 +1012,12 @@ function attachLiveFirebaseAuthObserver() {
   if (!isLiveMode() || firebaseAuthBound || !handleAuthChangeRef) return;
   firebaseAuthBound = true;
   refreshAuthModeBadge();
-
   const socialSignInStatus = document.getElementById("socialSignInStatus");
   const setSocialSignInStatus = (message, state = "") => {
     if (!socialSignInStatus) return;
     socialSignInStatus.textContent = message;
     socialSignInStatus.dataset.state = state;
   };
-
   fb.getRedirectResult(firebaseAuth)
     .then(async (credential) => {
       if (!credential?.user) return;
@@ -1229,10 +1028,7 @@ function attachLiveFirebaseAuthObserver() {
       }
       setSocialSignInStatus(`Signed in as ${credential.user.displayName || credential.user.email}.`, "success");
     })
-    .catch((error) => {
-      setSocialSignInStatus(getFirebaseErrorMessage(error), "error");
-    });
-
+    .catch((error) => { setSocialSignInStatus(getFirebaseErrorMessage(error), "error"); });
   fb.onAuthStateChanged(firebaseAuth, handleAuthChangeRef);
 }
 
@@ -1243,12 +1039,10 @@ function setupAuthListeners() {
     socialSignInStatus.textContent = message;
     socialSignInStatus.dataset.state = state;
   };
-
   const loginForm = document.getElementById("loginForm");
   const registerForm = document.getElementById("registerForm");
   const profileCard = document.getElementById("profile");
   const editProfileForm = document.getElementById("editProfileForm");
-
   const usernameInput = document.getElementById("username");
   const passwordInput = document.getElementById("password");
   const regUsernameInput = document.getElementById("regUsername");
@@ -1259,34 +1053,22 @@ function setupAuthListeners() {
   refreshAuthModeBadge();
 
   document.getElementById("showRegisterBtn")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    clearAuthMessage();
+    e.preventDefault(); clearAuthMessage();
     if (loginForm) loginForm.style.display = "none";
     if (registerForm) registerForm.style.display = "block";
   });
-
   document.getElementById("cancelRegisterBtn")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    clearAuthMessage();
+    e.preventDefault(); clearAuthMessage();
     if (registerForm) registerForm.style.display = "none";
     if (loginForm) loginForm.style.display = "block";
   });
-
-  document.getElementById("showPasswordSignIn")?.addEventListener("change", function () {
-    if (passwordInput) passwordInput.type = this.checked ? "text" : "password";
-  });
-  document.getElementById("showPasswordReg")?.addEventListener("change", function () {
-    if (regPasswordInput) regPasswordInput.type = this.checked ? "text" : "password";
-  });
-  document.getElementById("showConfirmPasswordReg")?.addEventListener("change", function () {
-    if (regConfirmPasswordInput) regConfirmPasswordInput.type = this.checked ? "text" : "password";
-  });
+  document.getElementById("showPasswordSignIn")?.addEventListener("change", function () { if (passwordInput) passwordInput.type = this.checked ? "text" : "password"; });
+  document.getElementById("showPasswordReg")?.addEventListener("change", function () { if (regPasswordInput) regPasswordInput.type = this.checked ? "text" : "password"; });
+  document.getElementById("showConfirmPasswordReg")?.addEventListener("change", function () { if (regConfirmPasswordInput) regConfirmPasswordInput.type = this.checked ? "text" : "password"; });
 
   document.getElementById("demoSignInBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    clearAuthMessage();
-    setAuthMode("demo");
-    refreshAuthModeBadge();
+    e.preventDefault(); clearAuthMessage();
+    setAuthMode("demo"); refreshAuthModeBadge();
     const cred = await SandboxAuth.signInDemoFan();
     showAuthMessage(`Signed in as ${cred.user.displayName} (Sandbox Demo)!`, true);
     showToast("Signed in! You can now chat, post, vote, and edit your profile.", "success");
@@ -1295,21 +1077,15 @@ function setupAuthListeners() {
   const signInWithSocialProvider = async (providerType, providerName) => {
     const button = document.querySelector(`[data-social-provider="${providerName.toLowerCase()}"]`);
     if (!isLiveMode()) {
-      setSocialSignInStatus(
-        `Connect Firebase on http(s) and enable ${providerName} under Authentication > Sign-in method to use ${providerName} sign-in.`,
-        "error"
-      );
-      showToast(`Use email/password or 1-Click Demo Sign-In while offline/sandboxed.`, "error");
+      setSocialSignInStatus(`Connect Firebase on http(s) and enable ${providerName} under Authentication > Sign-in method to use ${providerName} sign-in.`, "error");
+      showToast("Use email/password or 1-Click Demo Sign-In while offline/sandboxed.", "error");
       return;
     }
-
     const provider = providerType === "google" ? new fb.GoogleAuthProvider() : new fb.GithubAuthProvider();
     if (providerType === "google") provider.setCustomParameters({ prompt: "select_account" });
-
     if (button) button.disabled = true;
     setSocialSignInStatus(`Connecting to ${providerName}…`);
     clearAuthMessage();
-
     try {
       const credential = await fb.signInWithPopup(firebaseAuth, provider);
       if (isUserBanned(credential.user.email)) {
@@ -1320,36 +1096,24 @@ function setupAuthListeners() {
       setSocialSignInStatus(`Signed in with ${providerName} as ${credential.user.displayName || credential.user.email}.`, "success");
     } catch (error) {
       let signInError = error;
-      if (
-        error?.code === "auth/popup-blocked"
-        || error?.code === "auth/operation-not-supported-in-this-environment"
-        || error?.code === "auth/cancelled-popup-request"
-      ) {
+      if (error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment" || error?.code === "auth/cancelled-popup-request") {
         setSocialSignInStatus("Popup unavailable. Redirecting to sign-in…");
-        try {
-          await fb.signInWithRedirect(firebaseAuth, provider);
-          return;
-        } catch (redirectError) {
-          signInError = redirectError;
-        }
+        try { await fb.signInWithRedirect(firebaseAuth, provider); return; }
+        catch (redirectError) { signInError = redirectError; }
       }
       setSocialSignInStatus(getFirebaseErrorMessage(signInError), "error");
-    } finally {
-      if (button) button.disabled = false;
-    }
+    } finally { if (button) button.disabled = false; }
   };
 
   document.getElementById("googleSignInBtn")?.addEventListener("click", () => void signInWithSocialProvider("google", "Google"));
   document.getElementById("githubSignInBtn")?.addEventListener("click", () => void signInWithSocialProvider("github", "GitHub"));
 
   document.getElementById("signInBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    clearAuthMessage();
+    e.preventDefault(); clearAuthMessage();
     const email = usernameInput?.value.trim();
     const password = passwordInput?.value;
     if (!email || !password) return showAuthMessage("Please enter your email and password.");
     if (isUserBanned(email)) return showAuthMessage("🚫 Account Suspended by Developer Admin.", false);
-
     try {
       showAuthMessage("Verifying credentials...", true);
       if (isLiveMode()) {
@@ -1361,20 +1125,16 @@ function setupAuthListeners() {
       }
       if (passwordInput) passwordInput.value = "";
     } catch (error) {
-      const isKeyError = (error.message || "").toLowerCase().includes("api-key");
-      showAuthMessage(getFirebaseErrorMessage(error), false, isKeyError);
+      showAuthMessage(getFirebaseErrorMessage(error), false, (error.message || "").toLowerCase().includes("api-key"));
     }
   });
 
   document.getElementById("registerBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    clearAuthMessage();
-
+    e.preventDefault(); clearAuthMessage();
     const displayName = regUsernameInput?.value.trim();
     const email = regEmailInput?.value.trim();
     const password = regPasswordInput?.value;
     const confirmPassword = regConfirmPasswordInput?.value;
-
     if (!displayName || !email || !password || !confirmPassword) return showAuthMessage("All registration fields are required.");
     if (isUserBanned(email)) return showAuthMessage("🚫 Registration Blocked: This email address is suspended.", false);
     if (!document.getElementById("regAgeVerification")?.checked) return showAuthMessage("Age Verification Required: You must be 13+ years old.");
@@ -1395,32 +1155,22 @@ function setupAuthListeners() {
         const userCred = await fb.createUserWithEmailAndPassword(firebaseAuth, email, password);
         await fb.updateProfile(userCred.user, { displayName });
         createdUser = userCred.user;
-        try {
-          await fb.sendEmailVerification(userCred.user);
-          showAuthMessage(`Account verified & created! Verification link sent to ${email}.`, true);
-        } catch {
-          showAuthMessage(`Account verified & created! Welcome to NBA Hub.`, true);
-        }
+        try { await fb.sendEmailVerification(userCred.user); showAuthMessage(`Account verified & created! Verification link sent to ${email}.`, true); }
+        catch { showAuthMessage("Account verified & created! Welcome to NBA Hub.", true); }
       } else {
         const cred = await SandboxAuth.register(displayName, email, password);
         createdUser = cred.user;
         showAuthMessage(`Account created & safety verified! Welcome, ${displayName}!`, true);
       }
-
-      if (createdUser) {
-        saveUserProfileMeta(createdUser.uid, { ageVerified: true, safetyVerified: true, favoriteTeam: "All-NBA / League Fan" });
-      }
+      if (createdUser) saveUserProfileMeta(createdUser.uid, { ageVerified: true, safetyVerified: true, favoriteTeam: "All-NBA / League Fan" });
       if (regPasswordInput) regPasswordInput.value = "";
       if (regConfirmPasswordInput) regConfirmPasswordInput.value = "";
       refreshRegCaptcha();
     } catch (error) {
-      const errCode = error?.code || "";
-      const errMsg = error?.message || "";
-      const isAlreadyInUse = errCode === "auth/email-already-in-use" || errMsg.toLowerCase().includes("already registered");
-      if (isAlreadyInUse) {
+      const errCode = error?.code || "", errMsg = error?.message || "";
+      if (errCode === "auth/email-already-in-use" || errMsg.toLowerCase().includes("already registered")) {
         showAuthMessage("⚠️ This email address is already registered.", false, false, {
-          id: "quickSwitchToSignInFromRegBtn",
-          label: "🔑 Sign In Instead",
+          id: "quickSwitchToSignInFromRegBtn", label: "🔑 Sign In Instead",
           onClick: () => {
             clearAuthMessage();
             if (registerForm) registerForm.style.display = "none";
@@ -1437,48 +1187,32 @@ function setupAuthListeners() {
   });
 
   document.getElementById("forgotPasswordBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    clearAuthMessage();
+    e.preventDefault(); clearAuthMessage();
     const email = usernameInput?.value.trim();
     if (!email) return showAuthMessage("Please enter your email in the field above to receive a password reset link.");
     try {
-      if (isLiveMode()) {
-        await fb.sendPasswordResetEmail(firebaseAuth, email);
-        showAuthMessage(`Password reset link dispatched to ${email}.`, true);
-      } else {
-        await SandboxAuth.resetPassword(email);
-        showAuthMessage(`Demo password reset sent! (Password unchanged in demo)`, true);
-      }
-    } catch (error) {
-      showAuthMessage(getFirebaseErrorMessage(error), false);
-    }
+      if (isLiveMode()) { await fb.sendPasswordResetEmail(firebaseAuth, email); showAuthMessage(`Password reset link dispatched to ${email}.`, true); }
+      else { await SandboxAuth.resetPassword(email); showAuthMessage("Demo password reset sent! (Password unchanged in demo)", true); }
+    } catch (error) { showAuthMessage(getFirebaseErrorMessage(error), false); }
   });
 
   document.getElementById("signOutBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    clearAuthMessage();
+    e.preventDefault(); clearAuthMessage();
     try {
       if (isLiveMode()) await fb.signOut(firebaseAuth);
       else await SandboxAuth.signOut();
       showAuthMessage("Successfully signed out.", true);
-    } catch (error) {
-      showAuthMessage(getFirebaseErrorMessage(error), false);
-    }
+    } catch (error) { showAuthMessage(getFirebaseErrorMessage(error), false); }
   });
 
   document.getElementById("resendVerificationBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    clearAuthMessage();
+    e.preventDefault(); clearAuthMessage();
     if (isLiveMode()) {
       const user = firebaseAuth.currentUser;
       if (!user) return showAuthMessage("Please sign in first.");
       if (user.emailVerified) return showAuthMessage("Email is already verified!", true);
-      try {
-        await fb.sendEmailVerification(user);
-        showAuthMessage(`Verification email sent again to ${user.email}!`, true);
-      } catch (err) {
-        showAuthMessage(getFirebaseErrorMessage(err), false);
-      }
+      try { await fb.sendEmailVerification(user); showAuthMessage(`Verification email sent again to ${user.email}!`, true); }
+      catch (err) { showAuthMessage(getFirebaseErrorMessage(err), false); }
     } else {
       await SandboxAuth.verifyEmail();
       showAuthMessage("✓ Email status verified in sandbox mode!", true);
@@ -1497,8 +1231,7 @@ function setupAuthListeners() {
 
   editProfileBtn?.addEventListener("click", () => {
     if (!editProfileForm) return;
-    const isHidden = editProfileForm.style.display === "none";
-    if (isHidden) {
+    if (editProfileForm.style.display === "none") {
       const currentUser = getActiveUser();
       if (currentUser) {
         const meta = getUserProfileMeta(currentUser.uid);
@@ -1509,9 +1242,7 @@ function setupAuthListeners() {
       }
       if (profileUpdateMsg) profileUpdateMsg.style.display = "none";
       editProfileForm.style.display = "block";
-    } else {
-      editProfileForm.style.display = "none";
-    }
+    } else editProfileForm.style.display = "none";
   });
 
   cancelEditProfileBtn?.addEventListener("click", () => { if (editProfileForm) editProfileForm.style.display = "none"; });
@@ -1525,12 +1256,7 @@ function setupAuthListeners() {
       const dataUrl = event.target.result;
       if (editPhotoUrl) editPhotoUrl.value = dataUrl;
       const avatarEl = document.getElementById("profileAvatar");
-      if (avatarEl) {
-        const img = document.createElement("img");
-        img.src = dataUrl;
-        img.alt = "Preview";
-        avatarEl.replaceChildren(img);
-      }
+      if (avatarEl) { const img = document.createElement("img"); img.src = dataUrl; img.alt = "Preview"; avatarEl.replaceChildren(img); }
     };
     reader.readAsDataURL(file);
   });
@@ -1552,18 +1278,12 @@ function setupAuthListeners() {
     if (!currentUser) return;
     const newName = editDisplayName?.value.trim() || "";
     if (!newName) {
-      if (profileUpdateMsg) {
-        profileUpdateMsg.style.display = "block";
-        profileUpdateMsg.className = "auth-feedback error";
-        profileUpdateMsg.textContent = "Display name cannot be empty.";
-      }
+      if (profileUpdateMsg) { profileUpdateMsg.style.display = "block"; profileUpdateMsg.className = "auth-feedback error"; profileUpdateMsg.textContent = "Display name cannot be empty."; }
       return;
     }
-
     const favTeam = editFavTeam?.value || "All-NBA / League Fan";
     const photoURL = editPhotoUrl?.value.trim() || "";
     const bio = editBio?.value.trim() || "";
-
     try {
       saveUserProfileMeta(currentUser.uid, { favoriteTeam: favTeam, bio, photoURL });
       if (isLiveMode() && firebaseAuth?.currentUser) {
@@ -1573,18 +1293,10 @@ function setupAuthListeners() {
         await SandboxAuth.updateProfile({ displayName: newName, photoURL: photoURL || null });
         handleAuthChange(SandboxAuth.getCurrentUser());
       }
-      if (profileUpdateMsg) {
-        profileUpdateMsg.style.display = "block";
-        profileUpdateMsg.className = "auth-feedback success";
-        profileUpdateMsg.textContent = "✓ Profile updated successfully!";
-      }
+      if (profileUpdateMsg) { profileUpdateMsg.style.display = "block"; profileUpdateMsg.className = "auth-feedback success"; profileUpdateMsg.textContent = "✓ Profile updated successfully!"; }
       setTimeout(() => { if (editProfileForm) editProfileForm.style.display = "none"; }, 1200);
     } catch (err) {
-      if (profileUpdateMsg) {
-        profileUpdateMsg.style.display = "block";
-        profileUpdateMsg.className = "auth-feedback error";
-        profileUpdateMsg.textContent = "Failed to update profile: " + (err.message || err);
-      }
+      if (profileUpdateMsg) { profileUpdateMsg.style.display = "block"; profileUpdateMsg.className = "auth-feedback error"; profileUpdateMsg.textContent = "Failed to update profile: " + (err.message || err); }
     }
   });
 
@@ -1623,6 +1335,12 @@ function setupAuthListeners() {
       if (registerForm) registerForm.style.display = "none";
       if (profileCard) profileCard.style.display = "block";
 
+      const meta = getUserProfileMeta(user.uid);
+      const nameToDisplay = user.displayName || user.email?.split("@")[0] || "NBA Member";
+      const favTeam = meta.favoriteTeam || "All-NBA / League Fan";
+      const bio = meta.bio || "Official NBA Fan & League Member";
+      const photo = user.photoURL || meta.photoURL;
+
       const userNameEl = document.getElementById("userName");
       const userEmailEl = document.getElementById("userEmail");
       const profileAvatar = document.getElementById("profileAvatar");
@@ -1631,12 +1349,6 @@ function setupAuthListeners() {
       const memberPresenceBadge = document.getElementById("memberPresenceBadge");
       const emailVerificationStatus = document.getElementById("emailVerificationStatus");
       const resendBtn = document.getElementById("resendVerificationBtn");
-
-      const meta = getUserProfileMeta(user.uid);
-      const nameToDisplay = user.displayName || user.email?.split("@")[0] || "NBA Member";
-      const favTeam = meta.favoriteTeam || "All-NBA / League Fan";
-      const bio = meta.bio || "Official NBA Fan & League Member";
-      const photo = user.photoURL || meta.photoURL;
 
       if (userNameEl) userNameEl.textContent = nameToDisplay;
       if (userEmailEl) userEmailEl.textContent = user.email || "";
@@ -1647,31 +1359,17 @@ function setupAuthListeners() {
         memberPresenceBadge.classList.add("presence-online");
         memberPresenceBadge.classList.remove("presence-offline");
       }
-
       if (profileAvatar) {
         profileAvatar.replaceChildren();
         if (photo && (/^https:\/\//i.test(photo) || /^data:image\//i.test(photo))) {
-          const img = document.createElement("img");
-          img.src = photo;
-          img.alt = nameToDisplay;
-          profileAvatar.appendChild(img);
-        } else if (photo && photo.length <= 4) {
-          profileAvatar.textContent = photo;
-        } else {
-          profileAvatar.textContent = nameToDisplay.charAt(0).toUpperCase();
-        }
+          const img = document.createElement("img"); img.src = photo; img.alt = nameToDisplay; profileAvatar.appendChild(img);
+        } else if (photo && photo.length <= 4) profileAvatar.textContent = photo;
+        else profileAvatar.textContent = nameToDisplay.charAt(0).toUpperCase();
       }
-
       if (emailVerificationStatus) {
-        if (user.emailVerified) {
-          emailVerificationStatus.className = "verification-tag verified";
-          emailVerificationStatus.innerHTML = "✓ Email Officially Verified";
-        } else {
-          emailVerificationStatus.className = "verification-tag unverified";
-          emailVerificationStatus.innerHTML = "⚠ Email Pending Verification";
-        }
+        emailVerificationStatus.className = user.emailVerified ? "verification-tag verified" : "verification-tag unverified";
+        emailVerificationStatus.innerHTML = user.emailVerified ? "✓ Email Officially Verified" : "⚠ Email Pending Verification";
       }
-
       if (resendBtn) {
         resendBtn.style.display = user.emailVerified ? "none" : "inline-flex";
         resendBtn.textContent = live ? "✉️ Resend Verification Email" : "✓ Mark Verified (Demo)";
@@ -1690,10 +1388,7 @@ function setupAuthListeners() {
       if (adminSessionBadge) adminSessionBadge.style.display = isDev ? "inline-flex" : "none";
       if (devProfileBadge) devProfileBadge.style.display = isDev ? "inline-flex" : "none";
       if (clearChatBtn) clearChatBtn.style.display = isDev ? "inline-block" : "none";
-      if (isDev) {
-        updateAdminStats();
-        renderAdminReports();
-      }
+      if (isDev) { updateAdminStats(); renderAdminReports(); }
 
       if (chatAuthPrompt) chatAuthPrompt.style.display = "none";
       if (chatInput) chatInput.placeholder = "Type a live chat message (e.g. 'Curry from half-court!')...";
@@ -1708,7 +1403,6 @@ function setupAuthListeners() {
       if (registerForm) registerForm.style.display = "none";
       if (loginForm) loginForm.style.display = "block";
       if (editProfileForm) editProfileForm.style.display = "none";
-
       if (adminSection) adminSection.style.display = "none";
       if (jsonSection) jsonSection.style.display = "none";
       if (sidebarAdmin) sidebarAdmin.style.display = "none";
@@ -1719,14 +1413,9 @@ function setupAuthListeners() {
       if (adminSessionBadge) adminSessionBadge.style.display = "none";
       if (devProfileBadge) devProfileBadge.style.display = "none";
       if (clearChatBtn) clearChatBtn.style.display = "none";
-
       if (chatAuthPrompt) chatAuthPrompt.style.display = "block";
       if (chatInput) chatInput.placeholder = "Sign in above (or click 1-Click Demo Sign-In) to send messages...";
-      if (authStatusBadge) {
-        authStatusBadge.textContent = "○ Guest Mode";
-        authStatusBadge.style.color = "#9aa3be";
-        authStatusBadge.style.borderColor = "#2b2f5c";
-      }
+      if (authStatusBadge) { authStatusBadge.textContent = "○ Guest Mode"; authStatusBadge.style.color = "#9aa3be"; authStatusBadge.style.borderColor = "#2b2f5c"; }
     }
 
     renderCommunityPosts();
@@ -1736,13 +1425,9 @@ function setupAuthListeners() {
 
   handleAuthChangeRef = handleAuthChange;
   SandboxAuth.onAuthStateChanged(handleAuthChange);
-
   document.addEventListener("visibilitychange", async () => {
     if (!document.hidden && isLiveMode() && firebaseAuth?.currentUser) {
-      try {
-        await firebaseAuth.currentUser.reload();
-        handleAuthChange(firebaseAuth.currentUser);
-      } catch {}
+      try { await firebaseAuth.currentUser.reload(); handleAuthChange(firebaseAuth.currentUser); } catch {}
     }
   });
 }
@@ -1757,22 +1442,19 @@ function setupConfigModal() {
   const saveBtn = document.getElementById("saveConfigBtn");
   const switchToDemoBtn = document.getElementById("switchToDemoBtn");
   const configTextarea = document.getElementById("configJsonInput");
-  const copyButtons = modal?.querySelectorAll("[data-copy-command]");
-
   if (!modal || !openBtn) return;
 
-  copyButtons?.forEach((button) => {
+  modal.querySelectorAll("[data-copy-command]")?.forEach((button) => {
     button.addEventListener("click", async () => {
       const command = button.dataset.copyCommand;
       if (!command) return;
       try {
         await navigator.clipboard.writeText(command);
-        button.querySelector("span").textContent = "✓";
+        const iconSpan = button.querySelector("span");
+        if (iconSpan) iconSpan.textContent = "✓";
         showToast(`Copied: ${command}`, "success");
-        setTimeout(() => { button.querySelector("span").textContent = "▣"; }, 1400);
-      } catch {
-        showToast(`Copy this command: ${command}`);
-      }
+        setTimeout(() => { if (iconSpan) iconSpan.textContent = "▣"; }, 1400);
+      } catch { showToast(`Copy this command: ${command}`); }
     });
   });
 
@@ -1781,14 +1463,11 @@ function setupConfigModal() {
     if (configTextarea) configTextarea.value = current ? JSON.stringify(current, null, 2) : "";
     modal.style.display = "flex";
   });
-
   closeBtn?.addEventListener("click", () => { modal.style.display = "none"; });
   modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
 
   switchToDemoBtn?.addEventListener("click", () => {
-    setAuthMode("demo");
-    modal.style.display = "none";
-    refreshAuthModeBadge();
+    setAuthMode("demo"); modal.style.display = "none"; refreshAuthModeBadge();
     showToast("Switched to Instant Sandbox Mode!", "success");
     if (handleAuthChangeRef) handleAuthChangeRef(SandboxAuth.getCurrentUser());
   });
@@ -1805,9 +1484,7 @@ function setupConfigModal() {
       modal.style.display = "none";
       showToast("Firebase config saved! Reloading...", "success");
       setTimeout(() => window.location.reload(), 600);
-    } catch (err) {
-      showToast("Invalid JSON format: " + err.message, "error");
-    }
+    } catch (err) { showToast("Invalid JSON format: " + err.message, "error"); }
   });
 }
 
@@ -1877,9 +1554,7 @@ function setupJsonManager() {
         const parsed = JSON.parse(event.target.result);
         if (textInput) textInput.value = JSON.stringify(parsed, null, 2);
         applyParsedJson(parsed);
-      } catch (err) {
-        showJsonStatus("Failed to parse JSON file: " + err.message, false);
-      }
+      } catch (err) { showJsonStatus("Failed to parse JSON file: " + err.message, false); }
     };
     reader.readAsText(file);
   });
@@ -1893,12 +1568,9 @@ function setupJsonManager() {
 
   sampleFirebaseBtn?.addEventListener("click", () => {
     const fallbackConfig = {
-      apiKey: "AIzaSyYOUR_REAL_API_KEY_HERE",
-      authDomain: "nba-hub-2026.firebaseapp.com",
-      projectId: "nba-hub-2026",
-      storageBucket: "nba-hub-2026.appspot.com",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef123456789"
+      apiKey: "AIzaSyYOUR_REAL_API_KEY_HERE", authDomain: "nba-hub-2026.firebaseapp.com",
+      projectId: "nba-hub-2026", storageBucket: "nba-hub-2026.appspot.com",
+      messagingSenderId: "123456789012", appId: "1:123456789012:web:abcdef123456789"
     };
     if (textInput) textInput.value = JSON.stringify(fallbackConfig, null, 2);
     setPreview(fallbackConfig);
@@ -1906,11 +1578,7 @@ function setupJsonManager() {
   });
 
   sampleNbaBtn?.addEventListener("click", () => {
-    const sampleNba = {
-      todayNews: translations.en.todayNews,
-      players: translations.en.players.slice(0, 10),
-      teams: translations.en.teams.slice(0, 10)
-    };
+    const sampleNba = { todayNews: translations.en.todayNews, players: translations.en.players.slice(0, 10), teams: translations.en.teams.slice(0, 10) };
     if (textInput) textInput.value = JSON.stringify(sampleNba, null, 2);
     applyParsedJson(sampleNba);
   });
@@ -1928,7 +1596,6 @@ const DEFAULT_NICKNAMES = {
   "marcus@bostonfan.com": { nickname: "Shamrock Defender", badge: "☘️ Banner 18", assignedBy: DEV_ADMIN_EMAIL, date: "Nov 6, 2026" },
   "jordan@nbafan.com": { nickname: "Air Heir", badge: "🏆 Hall of Fame", assignedBy: DEV_ADMIN_EMAIL, date: "Nov 6, 2026" }
 };
-
 const DEFAULT_BANNED_USERS = {
   "troll@spambot.net": { email: "troll@spambot.net", reason: "Automated Bot / Spam Messages", bannedAt: "Nov 6, 2026", bannedBy: DEV_ADMIN_EMAIL }
 };
@@ -1936,69 +1603,31 @@ const DEFAULT_BANNED_USERS = {
 function getAssignedNicknames() {
   try {
     const raw = safeStorage.getItem(NICKNAMES_STORAGE_KEY);
-    if (!raw) {
-      safeStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(DEFAULT_NICKNAMES));
-      return { ...DEFAULT_NICKNAMES };
-    }
+    if (!raw) { safeStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(DEFAULT_NICKNAMES)); return { ...DEFAULT_NICKNAMES }; }
     return JSON.parse(raw);
-  } catch {
-    return { ...DEFAULT_NICKNAMES };
-  }
+  } catch { return { ...DEFAULT_NICKNAMES }; }
 }
-
-function saveAssignedNicknames(nicknames) {
-  safeStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(nicknames));
-}
-
-function getUserNicknameData(emailOrName) {
-  if (!emailOrName) return null;
-  return getAssignedNicknames()[String(emailOrName).toLowerCase().trim()] || null;
-}
+function saveAssignedNicknames(n) { safeStorage.setItem(NICKNAMES_STORAGE_KEY, JSON.stringify(n)); }
+function getUserNicknameData(emailOrName) { return emailOrName ? (getAssignedNicknames()[String(emailOrName).toLowerCase().trim()] || null) : null; }
 
 function getBannedUsers() {
   try {
     const raw = safeStorage.getItem(BANNED_USERS_STORAGE_KEY);
-    if (!raw) {
-      safeStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(DEFAULT_BANNED_USERS));
-      return { ...DEFAULT_BANNED_USERS };
-    }
+    if (!raw) { safeStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(DEFAULT_BANNED_USERS)); return { ...DEFAULT_BANNED_USERS }; }
     return JSON.parse(raw);
-  } catch {
-    return { ...DEFAULT_BANNED_USERS };
-  }
+  } catch { return { ...DEFAULT_BANNED_USERS }; }
 }
-
-function saveBannedUsers(bannedMap) {
-  safeStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(bannedMap));
-}
-
+function saveBannedUsers(b) { safeStorage.setItem(BANNED_USERS_STORAGE_KEY, JSON.stringify(b)); }
 function getMemberReports() {
-  try {
-    const reports = JSON.parse(safeStorage.getItem(REPORT_STORAGE_KEY) || "[]");
-    return Array.isArray(reports) ? reports : [];
-  } catch {
-    return [];
-  }
+  try { const r = JSON.parse(safeStorage.getItem(REPORT_STORAGE_KEY) || "[]"); return Array.isArray(r) ? r : []; }
+  catch { return []; }
 }
-
-function saveMemberReports(reports) {
-  safeStorage.setItem(REPORT_STORAGE_KEY, JSON.stringify(reports));
-}
+function saveMemberReports(r) { safeStorage.setItem(REPORT_STORAGE_KEY, JSON.stringify(r)); }
 
 function getReportTarget(type, id, parentId) {
-  if (type === "post") {
-    const post = getCommunityPosts().find(item => item.id === id);
-    return post ? { email: post.authorEmail, name: post.authorName, text: `${post.title}: ${post.content}` } : null;
-  }
-  if (type === "comment") {
-    const post = getCommunityPosts().find(item => item.id === parentId);
-    const comment = post?.comments?.find(item => item.id === id);
-    return comment ? { email: comment.authorEmail, name: comment.authorName, text: comment.text } : null;
-  }
-  if (type === "chat") {
-    const message = getChatMessages().find(item => item.id === id);
-    return message ? { email: message.email, name: message.authorName, text: message.text || "[image attachment]" } : null;
-  }
+  if (type === "post") { const p = getCommunityPosts().find(i => i.id === id); return p ? { email: p.authorEmail, name: p.authorName, text: `${p.title}: ${p.content}` } : null; }
+  if (type === "comment") { const p = getCommunityPosts().find(i => i.id === parentId); const c = p?.comments?.find(i => i.id === id); return c ? { email: c.authorEmail, name: c.authorName, text: c.text } : null; }
+  if (type === "chat") { const m = getChatMessages().find(i => i.id === id); return m ? { email: m.email, name: m.authorName, text: m.text || "[image attachment]" } : null; }
   return null;
 }
 
@@ -2006,11 +1635,9 @@ function submitMemberReport(type, id, parentId = "") {
   const currentUser = getActiveUser();
   if (!currentUser) return showToast("Please sign in above before submitting a report.", "error");
   if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("Suspended accounts cannot submit reports.", "error");
-
   const target = getReportTarget(type, id, parentId);
   if (!target?.email) return showToast("This content is no longer available to report.", "error");
   if (target.email.toLowerCase() === String(currentUser.email || "").toLowerCase()) return showToast("You cannot report your own content.", "error");
-
   const reason = prompt("Why are you reporting this content?", "Harassment or abusive content");
   if (!reason || !reason.trim()) return;
   const reports = getMemberReports();
@@ -2018,20 +1645,12 @@ function submitMemberReport(type, id, parentId = "") {
   if (reports.some(r => r.contentType === type && r.contentId === id && r.parentId === parentId && r.reporterId === reporterId && r.status === "open")) {
     return showToast("You have already reported this content.", "error");
   }
-
   reports.unshift({
     id: `report_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    contentType: type,
-    contentId: id,
-    parentId,
-    targetEmail: target.email,
-    targetName: target.name || "NBA Fan",
-    content: String(target.text || "").slice(0, 500),
-    reason: reason.trim().slice(0, 500),
-    reporterId,
-    reporterName: currentUser.displayName || currentUser.email || "Member",
-    createdAt: new Date().toLocaleString(),
-    status: "open"
+    contentType: type, contentId: id, parentId, targetEmail: target.email, targetName: target.name || "NBA Fan",
+    content: String(target.text || "").slice(0, 500), reason: reason.trim().slice(0, 500),
+    reporterId, reporterName: currentUser.displayName || currentUser.email || "Member",
+    createdAt: new Date().toLocaleString(), status: "open"
   });
   saveMemberReports(reports.slice(0, 500));
   showToast("Report saved in this browser.", "success");
@@ -2047,23 +1666,14 @@ function isUserBanned(emailOrUid) {
 
 function banUser(targetEmail, reason = "Community guidelines violation") {
   const currentUser = getActiveUser();
-  if (!isDevAdmin(currentUser)) return showToast("Permission Denied: Dev Admin only.", "error"), false;
+  if (!isDevAdmin(currentUser)) { showToast("Permission Denied: Dev Admin only.", "error"); return false; }
   const clean = String(targetEmail).toLowerCase().trim();
-  if (!clean) return showToast("Specify a valid member email or ID.", "error"), false;
-  if (clean === DEV_ADMIN_EMAIL.toLowerCase()) return showToast("Lead Developer Admin cannot be banned!", "error"), false;
-
+  if (!clean) { showToast("Specify a valid member email or ID.", "error"); return false; }
+  if (clean === DEV_ADMIN_EMAIL.toLowerCase()) { showToast("Lead Developer Admin cannot be banned!", "error"); return false; }
   const banned = getBannedUsers();
-  banned[clean] = {
-    email: clean,
-    reason,
-    bannedAt: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }),
-    bannedBy: DEV_ADMIN_EMAIL
-  };
+  banned[clean] = { email: clean, reason, bannedAt: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }), bannedBy: DEV_ADMIN_EMAIL };
   saveBannedUsers(banned);
-  renderBannedUsersList();
-  renderCommunityPosts();
-  renderChatMessages();
-
+  renderBannedUsersList(); renderCommunityPosts(); renderChatMessages();
   if (currentUser && (currentUser.email?.toLowerCase() === clean || currentUser.uid === clean)) {
     if (isLiveMode()) fb.signOut(firebaseAuth);
     else SandboxAuth.signOut();
@@ -2072,14 +1682,11 @@ function banUser(targetEmail, reason = "Community guidelines violation") {
 }
 
 function unbanUser(targetEmail) {
-  if (!isDevAdmin(getActiveUser())) return showToast("Permission Denied: Dev Admin only.", "error"), false;
-  const clean = String(targetEmail).toLowerCase().trim();
+  if (!isDevAdmin(getActiveUser())) { showToast("Permission Denied: Dev Admin only.", "error"); return false; }
   const banned = getBannedUsers();
-  delete banned[clean];
+  delete banned[String(targetEmail).toLowerCase().trim()];
   saveBannedUsers(banned);
-  renderBannedUsersList();
-  renderCommunityPosts();
-  renderChatMessages();
+  renderBannedUsersList(); renderCommunityPosts(); renderChatMessages();
   return true;
 }
 
@@ -2105,10 +1712,7 @@ let unsubscribeChatMessages = null;
 let chatSubscriptionUserId = null;
 let cloudChatConnected = false;
 
-function isCloudChatEnabled() {
-  return isLiveMode() && !!firestoreDb;
-}
-
+function isCloudChatEnabled() { return isLiveMode() && !!firestoreDb; }
 function setChatConnectionStatus(message, state = "") {
   const status = document.getElementById("chatConnectionStatus");
   if (!status) return;
@@ -2120,114 +1724,54 @@ function syncLiveChatSubscription(user) {
   const canConnect = !!user && isCloudChatEnabled();
   if (!canConnect) {
     if (unsubscribeChatMessages) unsubscribeChatMessages();
-    unsubscribeChatMessages = null;
-    chatSubscriptionUserId = null;
-    cloudChatConnected = false;
-    liveChatMessages = [];
-    setChatConnectionStatus(
-      isCloudChatEnabled() ? "Sign in with Firebase to join the shared live chat." : "Sandbox Local Chat Active (use 1-Click Demo Sign-In above to chat!)."
-    );
-    renderChatMessages();
-    updateAdminStats();
+    unsubscribeChatMessages = null; chatSubscriptionUserId = null; cloudChatConnected = false; liveChatMessages = [];
+    setChatConnectionStatus(isCloudChatEnabled() ? "Sign in with Firebase to join the shared live chat." : "Sandbox Local Chat Active (use 1-Click Demo Sign-In above to chat!).");
+    renderChatMessages(); updateAdminStats();
     return;
   }
-
   if (chatSubscriptionUserId === user.uid && unsubscribeChatMessages) return;
   if (unsubscribeChatMessages) unsubscribeChatMessages();
-  chatSubscriptionUserId = user.uid;
-  cloudChatConnected = false;
-  liveChatMessages = [];
+  chatSubscriptionUserId = user.uid; cloudChatConnected = false; liveChatMessages = [];
   setChatConnectionStatus("Connecting to the shared live chat...");
-
   const messagesQuery = fb.query(fb.collection(firestoreDb, "chatMessages"), fb.orderBy("createdAt", "desc"), fb.limit(150));
   unsubscribeChatMessages = fb.onSnapshot(messagesQuery, (snapshot) => {
-    liveChatMessages = snapshot.docs
-      .map((messageDoc) => {
-        const data = messageDoc.data();
-        return {
-          ...data,
-          id: messageDoc.id,
-          timestamp: data.timestamp || data.createdAt?.toDate?.().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) || ""
-        };
-      })
-      .reverse();
+    liveChatMessages = snapshot.docs.map(d => {
+      const data = d.data();
+      return { ...data, id: d.id, timestamp: data.timestamp || data.createdAt?.toDate?.().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) || "" };
+    }).reverse();
     cloudChatConnected = true;
     setChatConnectionStatus("Connected — messages sync live across devices.", "connected");
-    renderChatMessages();
-    updateAdminStats();
+    renderChatMessages(); updateAdminStats();
   }, (error) => {
-    cloudChatConnected = true;
-    unsubscribeChatMessages = null;
-    chatSubscriptionUserId = null;
+    cloudChatConnected = true; unsubscribeChatMessages = null; chatSubscriptionUserId = null;
     setChatConnectionStatus(`Live chat unavailable: ${error.message}`, "error");
     renderChatMessages();
   });
 }
 
 const DEFAULT_CHAT_MESSAGES = [
-  {
-    id: "msg_1",
-    authorName: "Marcus (Celtics Fan)",
-    email: "marcus@bostonfan.com",
-    avatar: "☘️",
-    favTeam: "Boston Celtics",
-    text: "Welcome to NBA Hub Live Chat! Merry Christmas & Happy Hoops! Who has the best perimeter defense this season?",
-    image: null,
-    timestamp: "10:14 AM",
-    isDev: false
-  },
-  {
-    id: "msg_2",
-    authorName: "Lead Developer (Madusha)",
-    email: DEV_ADMIN_EMAIL,
-    avatar: "👑",
-    favTeam: "All-NBA / League Fan",
-    text: "Official NBA Hub Courtside Chat is live! Share GIFs, images, and friendly hoops talk! 🎄🏀🔥",
-    image: null,
-    timestamp: "10:15 AM",
-    isDev: true
-  },
-  {
-    id: "msg_3",
-    authorName: "StephCurry30",
-    email: "curryfan@dubnation.com",
-    avatar: "⚡",
-    favTeam: "Golden State Warriors",
-    text: "Chase Center is electric tonight! 🏀",
-    image: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=600&q=80",
-    timestamp: "10:18 AM",
-    isDev: false
-  }
+  { id: "msg_1", authorName: "Marcus (Celtics Fan)", email: "marcus@bostonfan.com", avatar: "☘️", favTeam: "Boston Celtics", text: "Welcome to NBA Hub Live Chat! Merry Christmas & Happy Hoops! Who has the best perimeter defense this season?", image: null, timestamp: "10:14 AM", isDev: false },
+  { id: "msg_2", authorName: "Lead Developer (Madusha)", email: DEV_ADMIN_EMAIL, avatar: "👑", favTeam: "All-NBA / League Fan", text: "Official NBA Hub Courtside Chat is live! Share GIFs, images, and friendly hoops talk! 🎄🏀🔥", image: null, timestamp: "10:15 AM", isDev: true },
+  { id: "msg_3", authorName: "StephCurry30", email: "curryfan@dubnation.com", avatar: "⚡", favTeam: "Golden State Warriors", text: "Chase Center is electric tonight! 🏀", image: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=600&q=80", timestamp: "10:18 AM", isDev: false }
 ];
 
 function getChatMessages() {
   if (isCloudChatEnabled() && firebaseAuth?.currentUser) return liveChatMessages;
   try {
     const raw = safeStorage.getItem(CHAT_STORAGE_KEY);
-    if (!raw) {
-      safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(DEFAULT_CHAT_MESSAGES));
-      return DEFAULT_CHAT_MESSAGES;
-    }
+    if (!raw) { safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(DEFAULT_CHAT_MESSAGES)); return DEFAULT_CHAT_MESSAGES; }
     return JSON.parse(raw);
-  } catch {
-    return DEFAULT_CHAT_MESSAGES;
-  }
+  } catch { return DEFAULT_CHAT_MESSAGES; }
 }
-
-function saveChatMessages(messages) {
-  safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
-}
-
+function saveChatMessages(messages) { safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages)); }
 let activeChatAttachedImage = null;
 
 function renderChatMessages() {
   const container = document.getElementById("liveChatMessages");
   if (!container) return;
-
   const messages = getChatMessages();
   const currentUser = getActiveUser();
   const isDev = isDevAdmin(currentUser);
-
   if (isCloudChatEnabled() && firebaseAuth?.currentUser && !cloudChatConnected) {
     container.innerHTML = `<div style="text-align: center; color: #9aa3be; font-size: 13px; margin: auto;">Connecting to the shared chat...</div>`;
     return;
@@ -2236,37 +1780,27 @@ function renderChatMessages() {
     container.innerHTML = `<div style="text-align: center; color: #9aa3be; font-size: 13px; margin: auto;">No messages in chat yet. Be the first to say hello! 🏀</div>`;
     return;
   }
-
   container.innerHTML = messages.map(msg => {
     const isOwner = currentUser && (currentUser.email === msg.email || currentUser.uid === msg.userId);
     const canDelete = isOwner || isDev;
     const devTag = msg.isDev ? `<span style="background:#ffd700; color:#040814; font-weight:800; font-size:10px; padding:1px 5px; border-radius:4px;">👑 DEV ADMIN</span>` : "";
     const authorHtml = renderUserBadgeAndNickname(msg.email, msg.authorName);
     const imageHtml = msg.image ? `<img src="${escapeHtml(msg.image)}" class="chat-msg-img" alt="Chat attachment" onerror="this.style.display='none'" />` : "";
-
     const avatarVal = String(msg.avatar || "🏀");
-    const avatarHtml = (/^https:\/\//i.test(avatarVal) || /^data:image\//i.test(avatarVal))
-      ? `<img src="${escapeHtml(avatarVal)}" alt="" />`
-      : escapeHtml(avatarVal);
-
+    const avatarHtml = (/^https:\/\//i.test(avatarVal) || /^data:image\//i.test(avatarVal)) ? `<img src="${escapeHtml(avatarVal)}" alt="" />` : escapeHtml(avatarVal);
     const quickNickBtn = (isDev && msg.email && msg.email.toLowerCase() !== DEV_ADMIN_EMAIL.toLowerCase())
-      ? `<button type="button" class="dev-quick-chat-nick-btn" data-email="${escapeHtml(msg.email)}" data-name="${escapeHtml(msg.authorName)}" style="background:rgba(255,215,0,0.15); border:1px solid rgba(255,215,0,0.4); color:#ffd700; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Bestow honorary nickname">🏷️</button>`
-      : "";
+      ? `<button type="button" class="dev-quick-chat-nick-btn" data-email="${escapeHtml(msg.email)}" data-name="${escapeHtml(msg.authorName)}" style="background:rgba(255,215,0,0.15); border:1px solid rgba(255,215,0,0.4); color:#ffd700; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Bestow honorary nickname">🏷️</button>` : "";
     const quickBanBtn = (isDev && msg.email && msg.email.toLowerCase() !== DEV_ADMIN_EMAIL.toLowerCase())
-      ? `<button type="button" class="dev-quick-chat-ban-btn" data-email="${escapeHtml(msg.email)}" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Ban member">🚫</button>`
-      : "";
-
+      ? `<button type="button" class="dev-quick-chat-ban-btn" data-email="${escapeHtml(msg.email)}" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:10px; padding:1px 5px; border-radius:4px; cursor:pointer;" title="Ban member">🚫</button>` : "";
     return `
       <div class="chat-msg-row" data-id="${escapeHtml(msg.id)}">
         <div class="chat-msg-avatar">${avatarHtml}</div>
         <div class="chat-msg-bubble">
           <div class="chat-msg-meta">
-            ${authorHtml}
-            ${devTag}
+            ${authorHtml} ${devTag}
             <span style="font-size:10px; background:rgba(0,217,255,0.1); color:#38bdf8; padding:1px 5px; border-radius:3px;">${escapeHtml(msg.favTeam || "NBA Fan")}</span>
             <span style="color:#94a3b8; font-size:10px;">${escapeHtml(msg.timestamp || "")}</span>
-            ${quickNickBtn}
-            ${quickBanBtn}
+            ${quickNickBtn} ${quickBanBtn}
             ${currentUser && !isOwner && msg.email ? `<button type="button" class="report-chat-btn" data-id="${escapeHtml(msg.id)}" style="background:none; border:1px solid #facc15; color:#facc15; border-radius:4px; cursor:pointer; font-size:10px; padding:1px 5px;" title="Report message">🚩 Report</button>` : ""}
             ${canDelete ? `<button type="button" class="delete-chat-btn" data-id="${escapeHtml(msg.id)}" style="background:none; border:none; color:#f87171; cursor:pointer; font-size:11px; padding:0 4px;" title="Delete message">✕</button>` : ""}
           </div>
@@ -2275,19 +1809,15 @@ function renderChatMessages() {
         </div>
       </div>`;
   }).join("");
-
-  container.querySelectorAll(".report-chat-btn").forEach(btn => btn.addEventListener("click", () => submitMemberReport("chat", btn.getAttribute("data-id"))));
-  container.querySelectorAll(".delete-chat-btn").forEach(btn => btn.addEventListener("click", () => deleteChatMessage(btn.getAttribute("data-id"))));
-  container.querySelectorAll(".dev-quick-chat-nick-btn").forEach(btn => btn.addEventListener("click", () => openQuickNicknamePrompt(btn.getAttribute("data-email"), btn.getAttribute("data-name"))));
-  container.querySelectorAll(".dev-quick-chat-ban-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const targetEmail = btn.getAttribute("data-email");
-      if (!targetEmail) return;
-      const reason = prompt(`Developer Admin: Ban "${targetEmail}"? Enter reason:`, "Zero Harassment Policy Violation");
-      if (reason && banUser(targetEmail, reason)) showToast(`Banned ${targetEmail}.`, "success");
-    });
-  });
-
+  container.querySelectorAll(".report-chat-btn").forEach(b => b.addEventListener("click", () => submitMemberReport("chat", b.getAttribute("data-id"))));
+  container.querySelectorAll(".delete-chat-btn").forEach(b => b.addEventListener("click", () => deleteChatMessage(b.getAttribute("data-id"))));
+  container.querySelectorAll(".dev-quick-chat-nick-btn").forEach(b => b.addEventListener("click", () => openQuickNicknamePrompt(b.getAttribute("data-email"), b.getAttribute("data-name"))));
+  container.querySelectorAll(".dev-quick-chat-ban-btn").forEach(b => b.addEventListener("click", () => {
+    const targetEmail = b.getAttribute("data-email");
+    if (!targetEmail) return;
+    const reason = prompt(`Developer Admin: Ban "${targetEmail}"? Enter reason:`, "Zero Harassment Policy Violation");
+    if (reason && banUser(targetEmail, reason)) showToast(`Banned ${targetEmail}.`, "success");
+  }));
   container.scrollTop = container.scrollHeight;
 }
 
@@ -2298,77 +1828,49 @@ async function sendChatMessage(text, imageUrl = null) {
     document.getElementById("auth")?.scrollIntoView({ behavior: "smooth", block: "center" });
     return false;
   }
-  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) {
-    showToast("🚫 Access Suspended from live chat.", "error");
-    return false;
-  }
-
+  if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) { showToast("🚫 Access Suspended from live chat.", "error"); return false; }
   const clean = text.trim();
   if (!clean && !imageUrl) return false;
-
   const meta = getUserProfileMeta(currentUser.uid);
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const rawAvatar = meta.photoURL && meta.photoURL.length <= 4
-    ? meta.photoURL
-    : (currentUser.displayName?.charAt(0) || "🏀");
-
+  const rawAvatar = meta.photoURL && meta.photoURL.length <= 4 ? meta.photoURL : (currentUser.displayName?.charAt(0) || "🏀");
   const newMsg = {
-    userId: currentUser.uid,
-    authorName: String(currentUser.displayName || currentUser.email || "NBA Fan").split("@")[0].slice(0, 60),
-    email: currentUser.email || "",
-    avatar: String(rawAvatar).slice(0, 100),
-    favTeam: (meta.favoriteTeam || "All-NBA / League Fan").slice(0, 80),
-    text: (clean || (imageUrl ? "Shared an image 🏀" : "")).slice(0, 300),
-    image: imageUrl || null,
-    timestamp: timeStr,
-    isDev: isDevAdmin(currentUser)
+    userId: currentUser.uid, authorName: String(currentUser.displayName || currentUser.email || "NBA Fan").split("@")[0].slice(0, 60),
+    email: currentUser.email || "", avatar: String(rawAvatar).slice(0, 100), favTeam: (meta.favoriteTeam || "All-NBA / League Fan").slice(0, 80),
+    text: (clean || (imageUrl ? "Shared an image 🏀" : "")).slice(0, 300), image: imageUrl || null,
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), isDev: isDevAdmin(currentUser)
   };
-
   if (isCloudChatEnabled()) {
     try {
       if (imageUrl?.startsWith("data:")) {
         if (!firebaseStorage) throw new Error("Firebase Storage is not configured.");
-        const imageBlob = await fetch(imageUrl).then((response) => response.blob());
-        const imagePath = `chat-images/${currentUser.uid}/${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        const imageRef = fb.ref(firebaseStorage, imagePath);
+        const imageBlob = await fetch(imageUrl).then(r => r.blob());
+        const imageRef = fb.ref(firebaseStorage, `chat-images/${currentUser.uid}/${Date.now()}-${Math.random().toString(36).slice(2)}`);
         const uploadedImage = await fb.uploadBytes(imageRef, imageBlob, { contentType: imageBlob.type });
         newMsg.image = await fb.getDownloadURL(uploadedImage.ref);
       }
       await fb.addDoc(fb.collection(firestoreDb, "chatMessages"), { ...newMsg, createdAt: fb.serverTimestamp() });
       return true;
-    } catch (error) {
-      showToast(`Could not send message: ${error.message}`, "error");
-      return false;
-    }
+    } catch (error) { showToast(`Could not send message: ${error.message}`, "error"); return false; }
   }
-
   newMsg.id = "msg_" + Date.now();
   const messages = getChatMessages();
   messages.push(newMsg);
   if (messages.length > 150) messages.shift();
-  saveChatMessages(messages);
-  renderChatMessages();
-  updateAdminStats();
+  saveChatMessages(messages); renderChatMessages(); updateAdminStats();
   return true;
 }
 
 async function deleteChatMessage(msgId) {
   if (isCloudChatEnabled()) {
-    const message = liveChatMessages.find((item) => item.id === msgId);
+    const message = liveChatMessages.find(i => i.id === msgId);
     const currentUser = firebaseAuth?.currentUser;
-    if (!message || !currentUser || (message.userId !== currentUser.uid && !isDevAdmin(currentUser))) {
-      return showToast("You can only delete your own messages.", "error");
-    }
-    try {
-      await fb.deleteDoc(fb.doc(firestoreDb, "chatMessages", msgId));
-    } catch (error) {
-      showToast(`Could not delete message: ${error.message}`, "error");
-    }
+    if (!message || !currentUser || (message.userId !== currentUser.uid && !isDevAdmin(currentUser))) return showToast("You can only delete your own messages.", "error");
+    try { await fb.deleteDoc(fb.doc(firestoreDb, "chatMessages", msgId)); }
+    catch (error) { showToast(`Could not delete message: ${error.message}`, "error"); }
     return;
   }
   saveChatMessages(getChatMessages().filter(m => m.id !== msgId));
-  renderChatMessages();
-  updateAdminStats();
+  renderChatMessages(); updateAdminStats();
 }
 
 async function clearChatMessages() {
@@ -2378,17 +1880,13 @@ async function clearChatMessages() {
       const snapshot = await fb.getDocs(fb.collection(firestoreDb, "chatMessages"));
       for (let offset = 0; offset < snapshot.docs.length; offset += 450) {
         const batch = fb.writeBatch(firestoreDb);
-        snapshot.docs.slice(offset, offset + 450).forEach((messageDoc) => batch.delete(messageDoc.ref));
+        snapshot.docs.slice(offset, offset + 450).forEach(d => batch.delete(d.ref));
         await batch.commit();
       }
-    } catch (error) {
-      showToast(`Could not clear chat: ${error.message}`, "error");
-    }
+    } catch (error) { showToast(`Could not clear chat: ${error.message}`, "error"); }
     return;
   }
-  saveChatMessages([]);
-  renderChatMessages();
-  updateAdminStats();
+  saveChatMessages([]); renderChatMessages(); updateAdminStats();
 }
 
 function setupLiveChat() {
@@ -2408,47 +1906,26 @@ function setupLiveChat() {
   function setChatAttachedImage(url, label = "Image attached") {
     activeChatAttachedImage = url;
     if (previewBox && previewImg) {
-      if (url) {
-        previewImg.src = url;
-        if (previewLabel) previewLabel.textContent = label;
-        previewBox.style.display = "flex";
-      } else {
-        previewBox.style.display = "none";
-        previewImg.src = "";
-        if (imageUploadInput) imageUploadInput.value = "";
-      }
+      if (url) { previewImg.src = url; if (previewLabel) previewLabel.textContent = label; previewBox.style.display = "flex"; }
+      else { previewBox.style.display = "none"; previewImg.src = ""; if (imageUploadInput) imageUploadInput.value = ""; }
     }
   }
-
-  toggleGifBtn?.addEventListener("click", () => {
-    if (gifDrawer) gifDrawer.style.display = gifDrawer.style.display === "none" ? "block" : "none";
-  });
+  toggleGifBtn?.addEventListener("click", () => { if (gifDrawer) gifDrawer.style.display = gifDrawer.style.display === "none" ? "block" : "none"; });
   closeGifDrawerBtn?.addEventListener("click", () => { if (gifDrawer) gifDrawer.style.display = "none"; });
-
   document.querySelectorAll("#chatGifDrawer .gif-item").forEach(item => {
     item.addEventListener("click", () => {
       const gifUrl = item.getAttribute("data-gif");
       const title = item.getAttribute("data-title") || "Basketball Reaction GIF";
-      if (gifUrl) {
-        setChatAttachedImage(gifUrl, `🎞️ ${title}`);
-        if (gifDrawer) gifDrawer.style.display = "none";
-        input?.focus();
-      }
+      if (gifUrl) { setChatAttachedImage(gifUrl, `🎞️ ${title}`); if (gifDrawer) gifDrawer.style.display = "none"; input?.focus(); }
     });
   });
-
   triggerImageBtn?.addEventListener("click", () => imageUploadInput?.click());
   imageUploadInput?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) return showToast("Image must be under 4MB.", "error");
     const reader = new FileReader();
-    reader.onload = (loadEvent) => {
-      if (loadEvent.target?.result) {
-        setChatAttachedImage(loadEvent.target.result, `📷 Uploaded: ${file.name}`);
-        input?.focus();
-      }
-    };
+    reader.onload = (ev) => { if (ev.target?.result) { setChatAttachedImage(ev.target.result, `📷 Uploaded: ${file.name}`); input?.focus(); } };
     reader.readAsDataURL(file);
   });
   removePreviewBtn?.addEventListener("click", () => setChatAttachedImage(null));
@@ -2456,31 +1933,19 @@ function setupLiveChat() {
   async function handleSend() {
     if (input) {
       const sent = await sendChatMessage(input.value, activeChatAttachedImage);
-      if (sent) {
-        input.value = "";
-        setChatAttachedImage(null);
-      }
+      if (sent) { input.value = ""; setChatAttachedImage(null); }
     }
   }
-
   sendBtn?.addEventListener("click", handleSend);
   input?.addEventListener("keydown", (e) => { if (e.key === "Enter") handleSend(); });
-
   document.querySelectorAll(".chat-quick-emoji").forEach(btn => {
     if (btn.id === "toggleGifPickerBtn" || btn.id === "triggerChatImageBtn") return;
     btn.addEventListener("click", () => {
       const emoji = btn.getAttribute("data-emoji");
-      if (input && emoji) {
-        input.value = (input.value ? input.value + " " : "") + emoji;
-        input.focus();
-      }
+      if (input && emoji) { input.value = (input.value ? input.value + " " : "") + emoji; input.focus(); }
     });
   });
-
-  clearBtn?.addEventListener("click", () => {
-    if (confirm("Developer Admin: Clear all chat messages?")) clearChatMessages();
-  });
-
+  clearBtn?.addEventListener("click", () => { if (confirm("Developer Admin: Clear all chat messages?")) clearChatMessages(); });
   window.addEventListener("storage", (e) => {
     if (e.key === REPORT_STORAGE_KEY) renderAdminReports();
     if (e.key === CHAT_STORAGE_KEY) renderChatMessages();
@@ -2488,7 +1953,6 @@ function setupLiveChat() {
     if (e.key === NICKNAMES_STORAGE_KEY) { renderCommunityPosts(); renderChatMessages(); renderAssignedNicknamesList(); }
     if (e.key === BANNED_USERS_STORAGE_KEY) { renderBannedUsersList(); renderCommunityPosts(); renderChatMessages(); }
   });
-
   renderChatMessages();
 }
 
@@ -2501,57 +1965,30 @@ const viewedPostIdsThisPage = new Set();
 
 const DEFAULT_POSTS = [
   {
-    id: "post_1",
-    type: "question",
-    title: "Who is your mid-season 2026 NBA MVP favorite?",
+    id: "post_1", type: "question", title: "Who is your mid-season 2026 NBA MVP favorite?",
     content: "With Nikola Jokić averaging nearly a triple-double, Luka Dončić leading the league in clutch scoring, and Shai Gilgeous-Alexander dominating two-way play in OKC, who has the strongest case for 2026 Kia NBA MVP?",
     image: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1200&q=80",
-    authorName: "Jordan Fan",
-    authorEmail: "jordan@nbafan.com",
-    authorTeam: "Chicago Bulls",
-    authorAvatar: "🏆",
-    timestamp: "Nov 6, 2026",
-    likes: 34,
-    dislikes: 2,
-    userVotes: { "curryfan@dubnation.com": "like", "marcus@bostonfan.com": "like" },
+    authorName: "Jordan Fan", authorEmail: "jordan@nbafan.com", authorTeam: "Chicago Bulls", authorAvatar: "🏆", timestamp: "Nov 6, 2026",
+    likes: 34, dislikes: 2, userVotes: { "curryfan@dubnation.com": "like", "marcus@bostonfan.com": "like" },
     comments: [
       { id: "c_1", authorName: "DenverHoops", authorEmail: "denver@hoops.com", authorTeam: "Denver Nuggets", authorAvatar: "⭐", text: "Jokic's offensive efficiency and team net rating are historically untouchable right now.", timestamp: "Nov 6, 2026" },
       { id: "c_2", authorName: "DallasMagic", authorEmail: "dallas@fan.com", authorTeam: "Dallas Mavericks", authorAvatar: "🔥", text: "Luka's 40-point streak this month has to count for something big in the race!", timestamp: "Nov 6, 2026" }
     ]
   },
   {
-    id: "post_2",
-    type: "debate",
-    title: "Can the Boston Celtics repeat as NBA Champions in 2026?",
+    id: "post_2", type: "debate", title: "Can the Boston Celtics repeat as NBA Champions in 2026?",
     content: "Boston has retained their historic core with Jayson Tatum and Jaylen Brown, but the Western Conference is more competitive than ever. Will health or perimeter defense determine the 2026 Larry O'Brien Trophy?",
     image: "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=1200&q=80",
-    authorName: "CelticsPride",
-    authorEmail: "marcus@bostonfan.com",
-    authorTeam: "Boston Celtics",
-    authorAvatar: "☘️",
-    timestamp: "Nov 6, 2026",
-    likes: 26,
-    dislikes: 5,
-    userVotes: { "marcus@bostonfan.com": "like" },
-    comments: [
-      { id: "c_3", authorName: "StephDub", authorEmail: "curryfan@dubnation.com", authorTeam: "Golden State Warriors", authorAvatar: "⚡", text: "Don't count out Golden State or Denver if they stay fully healthy in the playoffs.", timestamp: "Nov 6, 2026" }
-    ]
+    authorName: "CelticsPride", authorEmail: "marcus@bostonfan.com", authorTeam: "Boston Celtics", authorAvatar: "☘️", timestamp: "Nov 6, 2026",
+    likes: 26, dislikes: 5, userVotes: { "marcus@bostonfan.com": "like" },
+    comments: [{ id: "c_3", authorName: "StephDub", authorEmail: "curryfan@dubnation.com", authorTeam: "Golden State Warriors", authorAvatar: "⚡", text: "Don't count out Golden State or Denver if they stay fully healthy in the playoffs.", timestamp: "Nov 6, 2026" }]
   },
   {
-    id: "post_3",
-    type: "trade",
-    title: "Trade Rumors: Contenders seeking elite rim protection before deadline",
+    id: "post_3", type: "trade", title: "Trade Rumors: Contenders seeking elite rim protection before deadline",
     content: "Multiple playoff teams are actively inquiring for shot-blocking centers to counter dominant big men. Which contenders have the draft capital and contracts to pull off a blockbuster deal before February?",
     image: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80",
-    authorName: "Lead Developer (Madusha)",
-    authorEmail: DEV_ADMIN_EMAIL,
-    authorTeam: "All-NBA / League Fan",
-    authorAvatar: "👑",
-    timestamp: "Nov 6, 2026",
-    likes: 41,
-    dislikes: 1,
-    userVotes: { [DEV_ADMIN_EMAIL]: "like" },
-    comments: []
+    authorName: "Lead Developer (Madusha)", authorEmail: DEV_ADMIN_EMAIL, authorTeam: "All-NBA / League Fan", authorAvatar: "👑", timestamp: "Nov 6, 2026",
+    likes: 41, dislikes: 1, userVotes: { [DEV_ADMIN_EMAIL]: "like" }, comments: []
   }
 ];
 
@@ -2563,34 +2000,23 @@ const DEFAULT_FEEDBACKS = [
 function getCommunityPosts() {
   try {
     const raw = safeStorage.getItem(POSTS_STORAGE_KEY);
-    if (!raw) {
-      safeStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(DEFAULT_POSTS));
-      return DEFAULT_POSTS;
-    }
+    if (!raw) { safeStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(DEFAULT_POSTS)); return DEFAULT_POSTS; }
     return JSON.parse(raw);
-  } catch {
-    return DEFAULT_POSTS;
-  }
+  } catch { return DEFAULT_POSTS; }
 }
-
-function saveCommunityPosts(posts) {
-  safeStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts));
-}
+function saveCommunityPosts(posts) { safeStorage.setItem(POSTS_STORAGE_KEY, JSON.stringify(posts)); }
 
 let currentFilter = "all";
-
 function renderCommunityPosts(filter = currentFilter) {
   currentFilter = filter;
   const container = document.getElementById("communityPostsList");
   if (!container) return;
-
   const allPosts = getCommunityPosts();
   const posts = filter === "all" ? allPosts : allPosts.filter(p => p.type === filter);
   let viewsUpdated = false;
   posts.forEach(post => {
     const viewKey = String(post.id);
-    let hasViewed = viewedPostIdsThisPage.has(viewKey) || safeSession.getItem(`nba_post_viewed_${viewKey}`) === "1";
-    if (!hasViewed) {
+    if (!viewedPostIdsThisPage.has(viewKey) && safeSession.getItem(`nba_post_viewed_${viewKey}`) !== "1") {
       post.views = Math.max(0, Number(post.views) || 0) + 1;
       viewedPostIdsThisPage.add(viewKey);
       safeSession.setItem(`nba_post_viewed_${viewKey}`, "1");
@@ -2618,11 +2044,9 @@ function renderCommunityPosts(filter = currentFilter) {
     const authorHtml = `<button type="button" class="profile-open-btn" data-postid="${escapeHtml(post.id)}" aria-label="View ${escapeHtml(post.authorName || "fan")} public profile">${renderUserBadgeAndNickname(post.authorEmail, post.authorName)}</button>`;
     const imageHtml = post.image ? `<div class="post-image-container"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" onerror="this.parentElement.style.display='none'" /></div>` : "";
     const quickNickBtn = (isDev && post.authorEmail && post.authorEmail.toLowerCase() !== DEV_ADMIN_EMAIL.toLowerCase())
-      ? `<button type="button" class="dev-quick-nickname-btn" data-email="${escapeHtml(post.authorEmail)}" data-name="${escapeHtml(post.authorName)}" style="padding: 2px 7px; font-size: 11px; margin-left: 8px; background: rgba(255, 215, 0, 0.15); border: 1px solid rgba(255, 215, 0, 0.4); color: #ffd700; border-radius: 4px; cursor: pointer;">🏷️ Bestow Nickname</button>`
-      : "";
+      ? `<button type="button" class="dev-quick-nickname-btn" data-email="${escapeHtml(post.authorEmail)}" data-name="${escapeHtml(post.authorName)}" style="padding: 2px 7px; font-size: 11px; margin-left: 8px; background: rgba(255, 215, 0, 0.15); border: 1px solid rgba(255, 215, 0, 0.4); color: #ffd700; border-radius: 4px; cursor: pointer;">🏷️ Bestow Nickname</button>` : "";
     const quickBanBtn = (isDev && post.authorEmail && post.authorEmail.toLowerCase() !== DEV_ADMIN_EMAIL.toLowerCase())
-      ? `<button type="button" class="dev-quick-post-ban-btn" data-email="${escapeHtml(post.authorEmail)}" style="padding: 2px 7px; font-size: 11px; margin-left: 6px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; border-radius: 4px; cursor: pointer;">🚫 Ban</button>`
-      : "";
+      ? `<button type="button" class="dev-quick-post-ban-btn" data-email="${escapeHtml(post.authorEmail)}" style="padding: 2px 7px; font-size: 11px; margin-left: 6px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; border-radius: 4px; cursor: pointer;">🚫 Ban</button>` : "";
     const userVote = (post.userVotes && (post.userVotes[currentUserId] || post.userVotes[currentUserEmail])) || null;
 
     const commentsListHtml = (post.comments || []).map(c => {
@@ -2631,8 +2055,7 @@ function renderCommunityPosts(filter = currentFilter) {
         <div class="comment-row">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-              <span>${escapeHtml(c.authorAvatar || "🏀")}</span>
-              ${commentAuthorHtml}
+              <span>${escapeHtml(c.authorAvatar || "🏀")}</span> ${commentAuthorHtml}
               <span style="font-size: 10px; background: rgba(0, 217, 255, 0.1); color: #38bdf8; padding: 1px 5px; border-radius: 4px;">${escapeHtml(c.authorTeam || "NBA Fan")}</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -2658,9 +2081,7 @@ function renderCommunityPosts(filter = currentFilter) {
         <p class="post-body-text">${escapeHtml(post.content)}</p>
         ${imageHtml}
         <div style="font-size: 12px; color: #9aa3be; margin-bottom: 12px; display: flex; align-items: center; flex-wrap: wrap;">
-          <span>Posted by ${authorHtml}</span>
-          ${quickNickBtn}
-          ${quickBanBtn}
+          <span>Posted by ${authorHtml}</span> ${quickNickBtn} ${quickBanBtn}
           ${currentUser && !isAuthor && post.authorEmail ? `<button type="button" class="report-post-btn" data-id="${escapeHtml(post.id)}" style="padding: 2px 7px; font-size: 11px; margin-left: 6px; background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.5); color: #facc15; border-radius: 4px; cursor: pointer;">🚩 Report</button>` : ""}
         </div>
         <div class="post-footer-bar">
@@ -2679,71 +2100,57 @@ function renderCommunityPosts(filter = currentFilter) {
             ${commentsListHtml || `<div style="color: #9aa3be; font-size: 12px; font-style: italic;">No comments yet. Share the first reply!</div>`}
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <input type="text" id="commentInput_${escapeHtml(post.id)}" placeholder="Write a constructive fan comment or answer..." style="flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 6px; font-size: 13px;" />
+            <input type="text" id="commentInput_${escapeHtml(post.id)}" class="comment-reply-input" data-id="${escapeHtml(post.id)}" placeholder="Write a constructive fan comment or answer..." style="flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 6px; font-size: 13px;" />
             <button type="button" class="btn-primary submit-comment-btn" data-id="${escapeHtml(post.id)}" style="padding: 8px 14px; font-size: 13px;">Reply</button>
           </div>
         </div>
       </div>`;
   }).join("");
 
-  container.querySelectorAll(".report-post-btn").forEach(btn => btn.addEventListener("click", () => submitMemberReport("post", btn.getAttribute("data-id"))));
-  container.querySelectorAll(".report-comment-btn").forEach(btn => btn.addEventListener("click", () => submitMemberReport("comment", btn.getAttribute("data-commentid"), btn.getAttribute("data-postid"))));
-  container.querySelectorAll(".post-vote-btn.like").forEach(btn => btn.addEventListener("click", () => voteCommunityPost(btn.getAttribute("data-id"), "like")));
-  container.querySelectorAll(".post-vote-btn.dislike").forEach(btn => btn.addEventListener("click", () => voteCommunityPost(btn.getAttribute("data-id"), "dislike")));
-  container.querySelectorAll(".dev-quick-nickname-btn").forEach(btn => btn.addEventListener("click", () => openQuickNicknamePrompt(btn.getAttribute("data-email"), btn.getAttribute("data-name"))));
-  container.querySelectorAll(".dev-quick-post-ban-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const targetEmail = btn.getAttribute("data-email");
-      if (!targetEmail) return;
-      const reason = prompt(`Developer Admin: Ban "${targetEmail}"?`, "Zero Harassment Policy Violation");
-      if (reason && banUser(targetEmail, reason)) showToast(`Banned ${targetEmail}.`, "success");
-    });
-  });
-  container.querySelectorAll(".toggle-comments-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const box = document.getElementById("comments_" + btn.getAttribute("data-id"));
-      if (box) box.style.display = box.style.display === "none" ? "block" : "none";
-    });
-  });
-  container.querySelectorAll(".delete-post-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (confirm("Delete this community post?")) deleteCommunityPost(btn.getAttribute("data-id"));
-    });
-  });
-  container.querySelectorAll(".submit-comment-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-id");
-      const input = document.getElementById("commentInput_" + id);
-      if (input) {
-        addCommentToPost(id, input.value);
-        input.value = "";
-      }
-    });
-  });
-  container.querySelectorAll(".delete-comment-btn").forEach(btn => {
-    btn.addEventListener("click", () => deleteCommentFromPost(btn.getAttribute("data-postid"), btn.getAttribute("data-commentid")));
-  });
+  container.querySelectorAll(".report-post-btn").forEach(b => b.addEventListener("click", () => submitMemberReport("post", b.getAttribute("data-id"))));
+  container.querySelectorAll(".report-comment-btn").forEach(b => b.addEventListener("click", () => submitMemberReport("comment", b.getAttribute("data-commentid"), b.getAttribute("data-postid"))));
+  container.querySelectorAll(".post-vote-btn.like").forEach(b => b.addEventListener("click", () => voteCommunityPost(b.getAttribute("data-id"), "like")));
+  container.querySelectorAll(".post-vote-btn.dislike").forEach(b => b.addEventListener("click", () => voteCommunityPost(b.getAttribute("data-id"), "dislike")));
+  container.querySelectorAll(".dev-quick-nickname-btn").forEach(b => b.addEventListener("click", () => openQuickNicknamePrompt(b.getAttribute("data-email"), b.getAttribute("data-name"))));
+  container.querySelectorAll(".dev-quick-post-ban-btn").forEach(b => b.addEventListener("click", () => {
+    const targetEmail = b.getAttribute("data-email");
+    if (!targetEmail) return;
+    const reason = prompt(`Developer Admin: Ban "${targetEmail}"?`, "Zero Harassment Policy Violation");
+    if (reason && banUser(targetEmail, reason)) showToast(`Banned ${targetEmail}.`, "success");
+  }));
+  container.querySelectorAll(".toggle-comments-btn").forEach(b => b.addEventListener("click", () => {
+    const box = document.getElementById("comments_" + b.getAttribute("data-id"));
+    if (box) box.style.display = box.style.display === "none" ? "block" : "none";
+  }));
+  container.querySelectorAll(".delete-post-btn").forEach(b => b.addEventListener("click", () => { if (confirm("Delete this community post?")) deleteCommunityPost(b.getAttribute("data-id")); }));
+  container.querySelectorAll(".submit-comment-btn").forEach(b => b.addEventListener("click", () => {
+    const id = b.getAttribute("data-id");
+    const input = document.getElementById("commentInput_" + id);
+    if (input) { addCommentToPost(id, input.value); input.value = ""; }
+  }));
+  container.querySelectorAll(".comment-reply-input").forEach(inp => inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addCommentToPost(inp.getAttribute("data-id"), inp.value); inp.value = ""; }
+  }));
+  container.querySelectorAll(".delete-comment-btn").forEach(b => b.addEventListener("click", () => deleteCommentFromPost(b.getAttribute("data-postid"), b.getAttribute("data-commentid"))));
 }
 
 function setupPublicProfileModal() {
   const modal = document.getElementById("publicProfileModal");
   const closeBtn = document.getElementById("closePublicProfileBtn");
   if (!modal || !closeBtn) return;
-
   const close = () => { modal.style.display = "none"; };
   closeBtn.addEventListener("click", close);
-  modal.addEventListener("click", event => { if (event.target === modal) close(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && modal.style.display !== "none") close(); });
+  modal.addEventListener("click", e => { if (e.target === modal) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && modal.style.display !== "none") close(); });
   document.addEventListener("click", event => {
     const profileButton = event.target instanceof Element ? event.target.closest(".profile-open-btn") : null;
     if (!profileButton) return;
-    const post = getCommunityPosts().find(item => item.id === profileButton.dataset.postid);
+    const post = getCommunityPosts().find(i => i.id === profileButton.dataset.postid);
     if (!post) return;
-    const comment = profileButton.dataset.commentid ? (post.comments || []).find(item => item.id === profileButton.dataset.commentid) : null;
+    const comment = profileButton.dataset.commentid ? (post.comments || []).find(i => i.id === profileButton.dataset.commentid) : null;
     const profile = comment
       ? { userId: comment.authorUserId, name: comment.authorName, team: comment.authorTeam, bio: comment.authorBio, avatar: comment.authorAvatar, photo: comment.authorPhoto }
       : { userId: post.userId, name: post.authorName, team: post.authorTeam, bio: post.authorBio, avatar: post.authorAvatar, photo: post.authorPhoto };
-
     const nameEl = document.getElementById("publicProfileName");
     const teamEl = document.getElementById("publicProfileTeam");
     const bioEl = document.getElementById("publicProfileBio");
@@ -2755,13 +2162,8 @@ function setupPublicProfileModal() {
     if (avatarEl) {
       avatarEl.replaceChildren();
       if (profile.photo && (/^https:\/\//i.test(profile.photo) || /^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(profile.photo))) {
-        const image = document.createElement("img");
-        image.src = profile.photo;
-        image.alt = "";
-        avatarEl.appendChild(image);
-      } else {
-        avatarEl.textContent = profile.avatar || (profile.name || "N").charAt(0).toUpperCase();
-      }
+        const image = document.createElement("img"); image.src = profile.photo; image.alt = ""; avatarEl.appendChild(image);
+      } else avatarEl.textContent = profile.avatar || (profile.name || "N").charAt(0).toUpperCase();
     }
     const isOnlineHere = Boolean(profile.userId && getOnlineMemberIds().has(profile.userId));
     if (statusEl) {
@@ -2782,14 +2184,12 @@ function voteCommunityPost(postId, type) {
     return;
   }
   if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("🚫 Access Suspended.", "error");
-
   const posts = getCommunityPosts();
   const post = posts.find(p => p.id === postId);
   if (!post) return;
   if (typeof post.likes !== "number") post.likes = 0;
   if (typeof post.dislikes !== "number") post.dislikes = 0;
   if (!post.userVotes || typeof post.userVotes !== "object") post.userVotes = {};
-
   const userKey = currentUser.uid || currentUser.email;
   const previousVote = post.userVotes[userKey];
   if (previousVote === type) {
@@ -2815,7 +2215,6 @@ function addCommentToPost(postId, commentText) {
     return;
   }
   if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("🚫 Access Suspended.", "error");
-
   const clean = commentText.trim();
   if (!clean) return;
   const meta = getUserProfileMeta(currentUser.uid);
@@ -2824,19 +2223,14 @@ function addCommentToPost(postId, commentText) {
   if (post) {
     if (!post.comments) post.comments = [];
     post.comments.push({
-      id: "c_" + Date.now(),
-      authorUserId: currentUser.uid,
-      authorName: currentUser.displayName || currentUser.email.split("@")[0],
-      authorEmail: currentUser.email,
+      id: "c_" + Date.now(), authorUserId: currentUser.uid,
+      authorName: currentUser.displayName || currentUser.email.split("@")[0], authorEmail: currentUser.email,
       authorTeam: meta.favoriteTeam || "All-NBA / League Fan",
       authorAvatar: meta.photoURL && meta.photoURL.length <= 4 ? meta.photoURL : (currentUser.displayName?.charAt(0) || "🏀"),
-      authorPhoto: meta.photoURL || currentUser.photoURL || "",
-      authorBio: meta.bio || "",
-      text: clean,
-      timestamp: new Date().toLocaleDateString([], { month: "short", day: "numeric" })
+      authorPhoto: meta.photoURL || currentUser.photoURL || "", authorBio: meta.bio || "",
+      text: clean, timestamp: new Date().toLocaleDateString([], { month: "short", day: "numeric" })
     });
-    saveCommunityPosts(posts);
-    renderCommunityPosts();
+    saveCommunityPosts(posts); renderCommunityPosts();
     const box = document.getElementById("comments_" + postId);
     if (box) box.style.display = "block";
     updateAdminStats();
@@ -2848,8 +2242,7 @@ function deleteCommentFromPost(postId, commentId) {
   const post = posts.find(p => p.id === postId);
   if (post && post.comments) {
     post.comments = post.comments.filter(c => c.id !== commentId);
-    saveCommunityPosts(posts);
-    renderCommunityPosts();
+    saveCommunityPosts(posts); renderCommunityPosts();
     const box = document.getElementById("comments_" + postId);
     if (box) box.style.display = "block";
     updateAdminStats();
@@ -2858,8 +2251,7 @@ function deleteCommentFromPost(postId, commentId) {
 
 function deleteCommunityPost(postId) {
   saveCommunityPosts(getCommunityPosts().filter(p => p.id !== postId));
-  renderCommunityPosts();
-  updateAdminStats();
+  renderCommunityPosts(); updateAdminStats();
 }
 
 /* -----------------------------------------------------
@@ -2868,19 +2260,11 @@ function deleteCommunityPost(postId) {
 function getFeedbacks() {
   try {
     const raw = safeStorage.getItem(FEEDBACK_STORAGE_KEY);
-    if (!raw) {
-      safeStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(DEFAULT_FEEDBACKS));
-      return DEFAULT_FEEDBACKS;
-    }
+    if (!raw) { safeStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(DEFAULT_FEEDBACKS)); return DEFAULT_FEEDBACKS; }
     return JSON.parse(raw);
-  } catch {
-    return DEFAULT_FEEDBACKS;
-  }
+  } catch { return DEFAULT_FEEDBACKS; }
 }
-
-function saveFeedbacks(feedbacks) {
-  safeStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(feedbacks));
-}
+function saveFeedbacks(f) { safeStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(f)); }
 
 function renderFeedbacks() {
   const container = document.getElementById("feedbackList");
@@ -2890,12 +2274,12 @@ function renderFeedbacks() {
     container.innerHTML = `<div style="text-align: center; color: #9aa3be; padding: 24px;">No feedback yet. Be the first to share your review! 🏀</div>`;
     return;
   }
-  container.innerHTML = feedbacks.map(fb => `
-    <div class="community-post-card" data-id="${escapeHtml(fb.id)}">
-      <h3 class="post-title-text">${escapeHtml(fb.title)}</h3>
-      <p class="post-body-text">${escapeHtml(fb.content)}</p>
-      <div style="margin-top: 10px;"><span style="color: #ffd700; font-size: 14px;">${"⭐".repeat(Math.min(5, Math.max(1, Number(fb.rating) || 5)))} (${escapeHtml(fb.rating)}/5)</span></div>
-      <div style="font-size: 12px; color: #9aa3be; margin-top: 8px;">By ${escapeHtml(fb.authorName)} on ${escapeHtml(fb.timestamp)}</div>
+  container.innerHTML = feedbacks.map(f => `
+    <div class="community-post-card" data-id="${escapeHtml(f.id)}">
+      <h3 class="post-title-text">${escapeHtml(f.title)}</h3>
+      <p class="post-body-text">${escapeHtml(f.content)}</p>
+      <div style="margin-top: 10px;"><span style="color: #ffd700; font-size: 14px;">${"⭐".repeat(Math.min(5, Math.max(1, Number(f.rating) || 5)))} (${escapeHtml(f.rating)}/5)</span></div>
+      <div style="font-size: 12px; color: #9aa3be; margin-top: 8px;">By ${escapeHtml(f.authorName)} on ${escapeHtml(f.timestamp)}</div>
     </div>`).join("");
 }
 
@@ -2903,40 +2287,23 @@ function submitFeedback(title, content, rating) {
   const currentUser = getActiveUser();
   if (!currentUser) return showToast("Please sign in above to submit feedback!", "error");
   if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) return showToast("🚫 Access Suspended.", "error");
-
-  const cleanTitle = title.trim();
-  const cleanContent = content.trim();
+  const cleanTitle = title.trim(), cleanContent = content.trim();
   if (!cleanTitle || !cleanContent) return;
-
   const feedbacks = getFeedbacks();
   feedbacks.unshift({
-    id: "feedback_" + Date.now(),
-    title: cleanTitle,
-    content: cleanContent,
-    rating: parseInt(rating, 10),
-    authorName: currentUser.displayName || currentUser.email.split("@")[0],
-    authorEmail: currentUser.email,
+    id: "feedback_" + Date.now(), title: cleanTitle, content: cleanContent, rating: parseInt(rating, 10),
+    authorName: currentUser.displayName || currentUser.email.split("@")[0], authorEmail: currentUser.email,
     timestamp: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
   });
-  saveFeedbacks(feedbacks);
-  renderFeedbacks();
-  updateAdminStats();
+  saveFeedbacks(feedbacks); renderFeedbacks(); updateAdminStats();
 }
 
 async function sendDeveloperEmail(data) {
-  if (!isLiveMode() || !firebaseApp) {
-    openDeveloperEmailDraft(data);
-    return false;
-  }
+  if (!isLiveMode() || !firebaseApp) { openDeveloperEmailDraft(data); return false; }
   const submitEmail = fb.httpsCallable(fb.getFunctions(firebaseApp), "sendSiteMessage");
-  try {
-    await submitEmail(data);
-    return true;
-  } catch (error) {
-    if (["functions/not-found", "functions/failed-precondition", "functions/unavailable"].includes(error.code)) {
-      openDeveloperEmailDraft(data);
-      return false;
-    }
+  try { await submitEmail(data); return true; }
+  catch (error) {
+    if (["functions/not-found", "functions/failed-precondition", "functions/unavailable"].includes(error.code)) { openDeveloperEmailDraft(data); return false; }
     throw error;
   }
 }
@@ -2944,9 +2311,7 @@ async function sendDeveloperEmail(data) {
 function openDeveloperEmailDraft(data) {
   const isHelpRequest = data.type === "help";
   const replyEmail = isHelpRequest ? data.email : (getActiveUser()?.email || "");
-  const subject = isHelpRequest
-    ? `NBA Hub help request: ${data.topic}`
-    : `NBA Hub review (${data.rating}/5): ${String(data.title || "").replace(/[\r\n]+/g, " ")}`;
+  const subject = isHelpRequest ? `NBA Hub help request: ${data.topic}` : `NBA Hub review (${data.rating}/5): ${String(data.title || "").replace(/[\r\n]+/g, " ")}`;
   const body = isHelpRequest
     ? `Name: ${data.name}\nReply email: ${replyEmail}\nTopic: ${data.topic}\n\nRequest:\n${data.message}`
     : `Reply email: ${replyEmail}\nRating: ${data.rating}/5\nTitle: ${data.title}\n\nReview:\n${data.content}`;
@@ -2954,7 +2319,6 @@ function openDeveloperEmailDraft(data) {
 }
 
 let attachedPostImage = null;
-
 function setupCommunityPosts() {
   const toggleBtn = document.getElementById("toggleCreatePostBtn");
   const formCard = document.getElementById("createPostForm");
@@ -2970,52 +2334,31 @@ function setupCommunityPosts() {
   function setAttachedPostImage(url) {
     attachedPostImage = url;
     if (previewContainer && previewImg) {
-      if (url) {
-        previewImg.src = url;
-        previewContainer.style.display = "block";
-      } else {
-        previewContainer.style.display = "none";
-        previewImg.src = "";
-        if (postImageUpload) postImageUpload.value = "";
-        if (postImageUrl) postImageUrl.value = "";
-      }
+      if (url) { previewImg.src = url; previewContainer.style.display = "block"; }
+      else { previewContainer.style.display = "none"; previewImg.src = ""; if (postImageUpload) postImageUpload.value = ""; if (postImageUrl) postImageUrl.value = ""; }
     }
   }
-
   postImageUpload?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) return showToast("Image must be under 5MB.", "error");
     const reader = new FileReader();
-    reader.onload = (loadEvt) => { if (loadEvt.target?.result) setAttachedPostImage(loadEvt.target.result); };
+    reader.onload = (ev) => { if (ev.target?.result) setAttachedPostImage(ev.target.result); };
     reader.readAsDataURL(file);
   });
-
   postImageUrl?.addEventListener("input", (e) => {
     const val = e.target.value.trim();
     if (val && (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:image/"))) setAttachedPostImage(val);
   });
-
   removeImageBtn?.addEventListener("click", () => setAttachedPostImage(null));
   refreshPostCaptcha();
 
   toggleBtn?.addEventListener("click", () => {
     if (!formCard) return;
-    const isHidden = formCard.style.display === "none";
-    if (isHidden) {
-      refreshPostCaptcha();
-      if (msgEl) msgEl.style.display = "none";
-      formCard.style.display = "block";
-    } else {
-      formCard.style.display = "none";
-    }
+    if (formCard.style.display === "none") { refreshPostCaptcha(); if (msgEl) msgEl.style.display = "none"; formCard.style.display = "block"; }
+    else formCard.style.display = "none";
   });
-
-  cancelBtn?.addEventListener("click", () => {
-    if (formCard) formCard.style.display = "none";
-    setAttachedPostImage(null);
-  });
-
+  cancelBtn?.addEventListener("click", () => { if (formCard) formCard.style.display = "none"; setAttachedPostImage(null); });
   document.querySelectorAll(".filter-tag-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".filter-tag-btn").forEach(b => b.classList.remove("active"));
@@ -3027,86 +2370,44 @@ function setupCommunityPosts() {
   publishBtn?.addEventListener("click", () => {
     const currentUser = getActiveUser();
     if (!currentUser) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Please sign in above before posting a discussion or question.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please sign in above before posting a discussion or question."; msgEl.style.display = "block"; }
       return;
     }
     if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "🚫 Access Revoked.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "🚫 Access Revoked."; msgEl.style.display = "block"; }
       return;
     }
-
     const type = document.getElementById("postTypeSelect")?.value || "question";
     const title = document.getElementById("postTitleInput")?.value.trim();
     const content = document.getElementById("postContentInput")?.value.trim();
     if (!title || !content) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Please fill in both the title and details for your post.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please fill in both the title and details for your post."; msgEl.style.display = "block"; }
       return;
     }
-
     const captchaVal = parseInt(document.getElementById("postCaptchaAnswer")?.value.trim(), 10);
     if (Number.isNaN(captchaVal) || captchaVal !== postCaptchaSolution) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Bot Verification Failed: Please solve the math challenge correctly.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Bot Verification Failed: Please solve the math challenge correctly."; msgEl.style.display = "block"; }
       refreshPostCaptcha();
       return;
     }
-
     const meta = getUserProfileMeta(currentUser.uid);
     const posts = getCommunityPosts();
     posts.unshift({
-      id: "post_" + Date.now(),
-      userId: currentUser.uid,
-      type,
-      title,
-      content,
-      image: attachedPostImage || null,
-      authorName: currentUser.displayName || currentUser.email.split("@")[0],
-      authorEmail: currentUser.email,
+      id: "post_" + Date.now(), userId: currentUser.uid, type, title, content, image: attachedPostImage || null,
+      authorName: currentUser.displayName || currentUser.email.split("@")[0], authorEmail: currentUser.email,
       authorTeam: meta.favoriteTeam || "All-NBA / League Fan",
       authorAvatar: meta.photoURL && meta.photoURL.length <= 4 ? meta.photoURL : (currentUser.displayName?.charAt(0) || "🏀"),
-      authorPhoto: meta.photoURL || currentUser.photoURL || "",
-      authorBio: meta.bio || "",
+      authorPhoto: meta.photoURL || currentUser.photoURL || "", authorBio: meta.bio || "",
       timestamp: new Date().toLocaleDateString([], { month: "short", day: "numeric" }),
-      views: 0,
-      likes: 1,
-      dislikes: 0,
-      userVotes: { [currentUser.uid || currentUser.email]: "like" },
-      comments: []
+      views: 0, likes: 1, dislikes: 0, userVotes: { [currentUser.uid || currentUser.email]: "like" }, comments: []
     });
     saveCommunityPosts(posts);
-
-    if (msgEl) {
-      msgEl.className = "auth-feedback success";
-      msgEl.textContent = "✓ Post published successfully!";
-      msgEl.style.display = "block";
-    }
-    const titleEl = document.getElementById("postTitleInput");
-    const contentEl = document.getElementById("postContentInput");
-    if (titleEl) titleEl.value = "";
-    if (contentEl) contentEl.value = "";
+    if (msgEl) { msgEl.className = "auth-feedback success"; msgEl.textContent = "✓ Post published successfully!"; msgEl.style.display = "block"; }
+    const titleEl = document.getElementById("postTitleInput"); if (titleEl) titleEl.value = "";
+    const contentEl = document.getElementById("postContentInput"); if (contentEl) contentEl.value = "";
     setAttachedPostImage(null);
-    setTimeout(() => {
-      if (formCard) formCard.style.display = "none";
-      renderCommunityPosts();
-      updateAdminStats();
-    }, 900);
+    setTimeout(() => { if (formCard) formCard.style.display = "none"; renderCommunityPosts(); updateAdminStats(); }, 900);
   });
-
   renderCommunityPosts();
 }
 
@@ -3118,70 +2419,39 @@ function setupFeedback() {
   submitBtn?.addEventListener("click", async () => {
     const currentUser = getActiveUser();
     if (!currentUser) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Please sign in above (or click 1-Click Demo Sign-In) to submit feedback.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please sign in above (or click 1-Click Demo Sign-In) to submit feedback."; msgEl.style.display = "block"; }
       return;
     }
-
     const liveUser = isLiveMode() ? firebaseAuth?.currentUser : null;
     if (!currentUser.email || (liveUser && !liveUser.emailVerified)) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Add and verify an account email so the developer can reply to your review.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Add and verify an account email so the developer can reply to your review."; msgEl.style.display = "block"; }
       return;
     }
     if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "🚫 Access Revoked.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "🚫 Access Revoked."; msgEl.style.display = "block"; }
       return;
     }
-
     const title = document.getElementById("feedbackTitleInput")?.value.trim();
     const content = document.getElementById("feedbackContentInput")?.value.trim();
     const rating = document.getElementById("feedbackRating")?.value;
     if (!title || !content) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Please fill in both the title and feedback content.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please fill in both the title and feedback content."; msgEl.style.display = "block"; }
       return;
     }
-
     const captchaVal = parseInt(document.getElementById("feedbackCaptchaAnswer")?.value.trim(), 10);
     if (Number.isNaN(captchaVal) || captchaVal !== feedbackCaptchaSolution) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = "Bot Verification Failed: Please solve the math challenge correctly.";
-        msgEl.style.display = "block";
-      }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Bot Verification Failed: Please solve the math challenge correctly."; msgEl.style.display = "block"; }
       refreshFeedbackCaptcha();
       return;
     }
-
     submitBtn.disabled = true;
-    if (msgEl) {
-      msgEl.className = "auth-feedback";
-      msgEl.textContent = "Submitting your review...";
-      msgEl.style.display = "block";
-    }
-
+    if (msgEl) { msgEl.className = "auth-feedback info"; msgEl.textContent = "Submitting your review..."; msgEl.style.display = "block"; }
     try {
       const sent = await sendDeveloperEmail({ type: "review", title, content, rating: Number(rating) });
       submitFeedback(title, content, rating);
       if (msgEl) {
         msgEl.className = "auth-feedback success";
-        msgEl.textContent = sent
-          ? "✓ Review emailed to the developer and added to the feedback list."
-          : "✓ Review added to the feedback list!";
+        msgEl.textContent = sent ? "✓ Review emailed to the developer and added to the feedback list." : "✓ Review added to the feedback list!";
         msgEl.style.display = "block";
       }
       document.getElementById("feedbackTitleInput").value = "";
@@ -3189,16 +2459,9 @@ function setupFeedback() {
       refreshFeedbackCaptcha();
       setTimeout(() => { if (msgEl) msgEl.style.display = "none"; }, 4000);
     } catch (error) {
-      if (msgEl) {
-        msgEl.className = "auth-feedback error";
-        msgEl.textContent = `Could not send your review: ${error.message}`;
-        msgEl.style.display = "block";
-      }
-    } finally {
-      submitBtn.disabled = false;
-    }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = `Could not send your review: ${error.message}`; msgEl.style.display = "block"; }
+    } finally { submitBtn.disabled = false; }
   });
-
   renderFeedbacks();
 }
 
@@ -3206,16 +2469,13 @@ function setupFeedback() {
  * 14. DEVELOPER & SYSTEM ADMIN PANEL
  * ----------------------------------------------------- */
 function updateAdminStats() {
-  const posts = getCommunityPosts();
-  const chat = getChatMessages();
+  const posts = getCommunityPosts(), chat = getChatMessages();
   let totalComments = 0;
   posts.forEach(p => { totalComments += (p.comments || []).length; });
-
   const totalPostsEl = document.getElementById("adminTotalPosts");
   const totalCommentsEl = document.getElementById("adminTotalComments");
   const totalChatEl = document.getElementById("adminTotalChatMsgs");
   const authModeEl = document.getElementById("adminAuthMode");
-
   if (totalPostsEl) totalPostsEl.textContent = String(posts.length);
   if (totalCommentsEl) totalCommentsEl.textContent = String(totalComments);
   if (totalChatEl) totalChatEl.textContent = String(chat.length);
@@ -3226,52 +2486,31 @@ function renderAssignedNicknamesList() {
   const container = document.getElementById("assignedNicknamesList");
   if (!container) return;
   const entries = Object.entries(getAssignedNicknames());
-  if (entries.length === 0) {
-    container.innerHTML = `<span style="color: #9aa3be; font-style: italic;">No custom nicknames granted yet.</span>`;
-    return;
-  }
+  if (entries.length === 0) { container.innerHTML = `<span style="color: #9aa3be; font-style: italic;">No custom nicknames granted yet.</span>`; return; }
   container.innerHTML = `
     <div style="margin-bottom: 6px; font-weight: 600; color: #ffd700;">Active Bestowed Nicknames (${entries.length}):</div>
     <div style="display: flex; flex-direction: column; gap: 6px;">
       ${entries.map(([email, data]) => `
         <div style="display: flex; justify-content: space-between; align-items: center; background: #0c0f20; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 6px;">
-          <div>
-            <strong style="color: #f1f5f9;">${escapeHtml(email)}</strong>:
-            ${data.nickname ? `<span class="user-nickname-text">"${escapeHtml(data.nickname)}"</span>` : ""}
-            ${data.badge ? `<span class="user-honorary-badge">${escapeHtml(data.badge)}</span>` : ""}
-            <span style="color: #64748b; font-size: 11px; margin-left: 6px;">(${escapeHtml(data.date || "2026")})</span>
-          </div>
+          <div><strong style="color: #f1f5f9;">${escapeHtml(email)}</strong>: ${data.nickname ? `<span class="user-nickname-text">"${escapeHtml(data.nickname)}"</span>` : ""} ${data.badge ? `<span class="user-honorary-badge">${escapeHtml(data.badge)}</span>` : ""} <span style="color: #64748b; font-size: 11px; margin-left: 6px;">(${escapeHtml(data.date || "2026")})</span></div>
           <button type="button" class="btn-danger revoke-nickname-btn" data-email="${escapeHtml(email)}" style="padding: 2px 8px; font-size: 11px;">Revoke</button>
         </div>`).join("")}
     </div>`;
-
-  container.querySelectorAll(".revoke-nickname-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const email = btn.getAttribute("data-email");
-      if (email && confirm(`Revoke nickname and badge from ${email}?`)) {
-        const list = getAssignedNicknames();
-        delete list[email.toLowerCase()];
-        saveAssignedNicknames(list);
-        renderAssignedNicknamesList();
-        renderCommunityPosts();
-        renderChatMessages();
-      }
-    });
-  });
+  container.querySelectorAll(".revoke-nickname-btn").forEach(btn => btn.addEventListener("click", () => {
+    const email = btn.getAttribute("data-email");
+    if (email && confirm(`Revoke nickname and badge from ${email}?`)) {
+      const list = getAssignedNicknames(); delete list[email.toLowerCase()]; saveAssignedNicknames(list);
+      renderAssignedNicknamesList(); renderCommunityPosts(); renderChatMessages();
+    }
+  }));
 }
 
 function renderAdminReports() {
   const container = document.getElementById("adminReportsList");
   if (!container) return;
-  if (!isDevAdmin(getActiveUser())) {
-    container.innerHTML = "";
-    return;
-  }
-  const reports = getMemberReports().filter(report => report.status === "open");
-  if (!reports.length) {
-    container.innerHTML = `<span style="color:#9aa3be;">No open reports.</span>`;
-    return;
-  }
+  if (!isDevAdmin(getActiveUser())) { container.innerHTML = ""; return; }
+  const reports = getMemberReports().filter(r => r.status === "open");
+  if (!reports.length) { container.innerHTML = `<span style="color:#9aa3be;">No open reports.</span>`; return; }
   container.innerHTML = reports.map(report => `
     <article style="padding:10px; margin:8px 0; border:1px solid rgba(250,204,21,.35); border-radius:7px; background:#10121d;">
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
@@ -3287,73 +2526,47 @@ function renderAdminReports() {
         <button type="button" class="btn-secondary report-dismiss-btn" data-reportid="${escapeHtml(report.id)}">✓ Mark reviewed</button>
       </div>
     </article>`).join("");
-
-  container.querySelectorAll(".report-ban-btn").forEach(button => {
-    button.addEventListener("click", () => {
-      const report = getMemberReports().find(item => item.id === button.dataset.reportid && item.status === "open");
-      if (!report || !report.targetEmail || report.targetEmail.toLowerCase() === DEV_ADMIN_EMAIL.toLowerCase()) return;
-      const reason = `Reported: ${report.reason}`.slice(0, 500);
-      if (confirm(`Ban ${report.targetEmail}?`) && banUser(report.targetEmail, reason)) {
-        report.status = "reviewed";
-        saveMemberReports(getMemberReports().map(item => item.id === report.id ? report : item));
-        renderAdminReports();
-      }
-    });
-  });
-  container.querySelectorAll(".report-dismiss-btn").forEach(button => {
-    button.addEventListener("click", () => {
-      const reportsList = getMemberReports();
-      const report = reportsList.find(item => item.id === button.dataset.reportid);
-      if (!report) return;
-      report.status = "reviewed";
-      saveMemberReports(reportsList);
-      renderAdminReports();
-    });
-  });
+  container.querySelectorAll(".report-ban-btn").forEach(btn => btn.addEventListener("click", () => {
+    const report = getMemberReports().find(i => i.id === btn.dataset.reportid && i.status === "open");
+    if (!report || !report.targetEmail || report.targetEmail.toLowerCase() === DEV_ADMIN_EMAIL.toLowerCase()) return;
+    if (confirm(`Ban ${report.targetEmail}?`) && banUser(report.targetEmail, `Reported: ${report.reason}`.slice(0, 500))) {
+      report.status = "reviewed"; saveMemberReports(getMemberReports().map(i => i.id === report.id ? report : i)); renderAdminReports();
+    }
+  }));
+  container.querySelectorAll(".report-dismiss-btn").forEach(btn => btn.addEventListener("click", () => {
+    const reportsList = getMemberReports();
+    const report = reportsList.find(i => i.id === btn.dataset.reportid);
+    if (!report) return;
+    report.status = "reviewed"; saveMemberReports(reportsList); renderAdminReports();
+  }));
 }
 
 function renderBannedUsersList() {
   const container = document.getElementById("bannedUsersList");
   if (!container) return;
   const entries = Object.entries(getBannedUsers());
-  if (entries.length === 0) {
-    container.innerHTML = `<span style="color: #9aa3be; font-style: italic;">No members are currently banned.</span>`;
-    return;
-  }
+  if (entries.length === 0) { container.innerHTML = `<span style="color: #9aa3be; font-style: italic;">No members are currently banned.</span>`; return; }
   container.innerHTML = `
     <div style="margin-bottom: 6px; font-weight: 600; color: #f87171;">Currently Suspended Members (${entries.length}):</div>
     <div style="display: flex; flex-direction: column; gap: 6px;">
       ${entries.map(([email, data]) => `
         <div style="display: flex; justify-content: space-between; align-items: center; background: #130a10; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.4); flex-wrap: wrap; gap: 6px;">
-          <div>
-            <strong style="color: #fca5a5;">${escapeHtml(email)}</strong>
-            <span style="color: #cbd5e1; font-size: 11px; margin-left: 6px;">• Reason: <em>${escapeHtml(data.reason || "Policy violation")}</em></span>
-          </div>
+          <div><strong style="color: #fca5a5;">${escapeHtml(email)}</strong> <span style="color: #cbd5e1; font-size: 11px; margin-left: 6px;">• Reason: <em>${escapeHtml(data.reason || "Policy violation")}</em></span></div>
           <button type="button" class="btn-secondary restore-unban-btn" data-email="${escapeHtml(email)}" style="padding: 2px 8px; font-size: 11px; border-color: #22c55e; color: #86efac;">✓ Restore / Unban</button>
         </div>`).join("")}
     </div>`;
-
-  container.querySelectorAll(".restore-unban-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const email = btn.getAttribute("data-email");
-      if (email && confirm(`Restore access for "${email}"?`)) unbanUser(email);
-    });
-  });
+  container.querySelectorAll(".restore-unban-btn").forEach(btn => btn.addEventListener("click", () => {
+    const email = btn.getAttribute("data-email");
+    if (email && confirm(`Restore access for "${email}"?`)) unbanUser(email);
+  }));
 }
 
 function openQuickNicknamePrompt(targetEmail, targetName) {
   const adminPanel = document.getElementById("adminPanelSection");
-  if (adminPanel) {
-    adminPanel.style.display = "block";
-    adminPanel.open = true;
-  }
+  if (adminPanel) { adminPanel.style.display = "block"; adminPanel.open = true; }
   const emailInput = document.getElementById("adminTargetUserEmail");
-  const nickInput = document.getElementById("adminCustomNickname");
-  if (emailInput) {
-    emailInput.value = targetEmail || targetName || "";
-    emailInput.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-  nickInput?.focus();
+  if (emailInput) { emailInput.value = targetEmail || targetName || ""; emailInput.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  document.getElementById("adminCustomNickname")?.focus();
 }
 
 function setupAdminPanel() {
@@ -3378,11 +2591,7 @@ function setupAdminPanel() {
     const reason = banReasonSelect?.value || "Community guidelines violation";
     if (!target) return showToast("Enter member email or ID to ban.", "error");
     if (confirm(`Impose permanent ban on "${target}"?`) && banUser(target, reason)) {
-      if (banFeedback) {
-        banFeedback.textContent = `✓ Imposed ban on ${target}.`;
-        banFeedback.style.display = "inline";
-        setTimeout(() => { banFeedback.style.display = "none"; }, 3500);
-      }
+      if (banFeedback) { banFeedback.textContent = `✓ Imposed ban on ${target}.`; banFeedback.style.display = "inline"; setTimeout(() => { banFeedback.style.display = "none"; }, 3500); }
       if (banUserEmailInput) banUserEmailInput.value = "";
     }
   });
@@ -3392,71 +2601,34 @@ function setupAdminPanel() {
     announcementBanner.innerHTML = `📢 <strong>DEVELOPER ANNOUNCEMENT:</strong> ${escapeHtml(existingAnnouncement)}`;
     announcementBanner.style.display = "block";
   }
-
   broadcastBtn?.addEventListener("click", () => {
     const text = broadcastInput?.value.trim();
     if (!text) return showToast("Type an announcement message.", "error");
     safeStorage.setItem("nba_broadcast_announcement", text);
-    if (announcementBanner) {
-      announcementBanner.innerHTML = `📢 <strong>DEVELOPER ANNOUNCEMENT:</strong> ${escapeHtml(text)}`;
-      announcementBanner.style.display = "block";
-    }
+    if (announcementBanner) { announcementBanner.innerHTML = `📢 <strong>DEVELOPER ANNOUNCEMENT:</strong> ${escapeHtml(text)}`; announcementBanner.style.display = "block"; }
   });
-
   clearBroadcastBtn?.addEventListener("click", () => {
     safeStorage.removeItem("nba_broadcast_announcement");
-    if (announcementBanner) {
-      announcementBanner.style.display = "none";
-      announcementBanner.innerHTML = "";
-    }
+    if (announcementBanner) { announcementBanner.style.display = "none"; announcementBanner.innerHTML = ""; }
     if (broadcastInput) broadcastInput.value = "";
   });
-
   saveNicknameBtn?.addEventListener("click", () => {
     const target = targetEmailInput?.value.trim().toLowerCase();
     const nickname = customNicknameInput?.value.trim();
     const badge = customBadgeInput?.value.trim();
     if (!target) return showToast("Specify the member's email or username.", "error");
     if (!nickname && !badge) return showToast("Enter at least a nickname or honorary title badge.", "error");
-
     const nicknames = getAssignedNicknames();
-    nicknames[target] = {
-      nickname: nickname || "",
-      badge: badge || "",
-      assignedBy: DEV_ADMIN_EMAIL,
-      date: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
-    };
-    saveAssignedNicknames(nicknames);
-    renderAssignedNicknamesList();
-    renderCommunityPosts();
-    renderChatMessages();
-
-    if (nicknameFeedback) {
-      nicknameFeedback.textContent = `✓ Granted "${nickname || badge}" to ${target}!`;
-      nicknameFeedback.style.display = "inline";
-      setTimeout(() => { nicknameFeedback.style.display = "none"; }, 3500);
-    }
+    nicknames[target] = { nickname: nickname || "", badge: badge || "", assignedBy: DEV_ADMIN_EMAIL, date: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) };
+    saveAssignedNicknames(nicknames); renderAssignedNicknamesList(); renderCommunityPosts(); renderChatMessages();
+    if (nicknameFeedback) { nicknameFeedback.textContent = `✓ Granted "${nickname || badge}" to ${target}!`; nicknameFeedback.style.display = "inline"; setTimeout(() => { nicknameFeedback.style.display = "none"; }, 3500); }
     if (targetEmailInput) targetEmailInput.value = "";
     if (customNicknameInput) customNicknameInput.value = "";
     if (customBadgeInput) customBadgeInput.value = "";
   });
-
-  clearAllChatBtn?.addEventListener("click", () => {
-    if (confirm("Developer Admin: Purge all live chat stream messages?")) clearChatMessages();
-  });
-
-  seedPostsBtn?.addEventListener("click", () => {
-    if (confirm("Reset to default official NBA community posts?")) {
-      saveCommunityPosts(DEFAULT_POSTS);
-      renderCommunityPosts();
-      updateAdminStats();
-    }
-  });
-
-  renderAssignedNicknamesList();
-  renderBannedUsersList();
-  renderAdminReports();
-  updateAdminStats();
+  clearAllChatBtn?.addEventListener("click", () => { if (confirm("Developer Admin: Purge all live chat stream messages?")) clearChatMessages(); });
+  seedPostsBtn?.addEventListener("click", () => { if (confirm("Reset to default official NBA community posts?")) { saveCommunityPosts(DEFAULT_POSTS); renderCommunityPosts(); updateAdminStats(); } });
+  renderAssignedNicknamesList(); renderBannedUsersList(); renderAdminReports(); updateAdminStats();
 }
 
 /* -----------------------------------------------------
@@ -3468,97 +2640,57 @@ function setupThemesAndSnow() {
   const toggleSnowBtn = document.getElementById("toggleSnowBtn");
   const snowCanvas = document.getElementById("christmasSnowCanvas");
 
-  document.addEventListener("DOMContentLoaded", async () => {
-  setupThemesAndSnow();
-  setupSiteFavicon();
-
   const supportedThemes = ["christmas", "default", "dark", "light"];
-  const themeLabels = {
-    christmas: "🎄 Christmas",
-    default: "🏀 Classic",
-    dark: "🌙 Dark",
-    light: "☀️ Light"
-  };
-
+  const themeLabels = { christmas: "🎄 Christmas", default: "🏀 Classic", dark: "🌙 Dark", light: "☀️ Light" };
   const savedTheme = safeStorage.getItem("nba_hub_theme");
   let currentTheme = supportedThemes.includes(savedTheme) ? savedTheme : "christmas";
   let snowEnabled = safeStorage.getItem("nba_hub_snow") !== "off";
-
   let animFrameId = null;
   let flakes = [];
 
-  const resizeCanvas = () => {
-    if (!snowCanvas) return;
-    snowCanvas.width = window.innerWidth;
-    snowCanvas.height = window.innerHeight;
-  };
-
+  const resizeCanvas = () => { if (!snowCanvas) return; snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; };
   const initFlakes = () => {
     const count = Math.min(85, Math.max(35, Math.floor(window.innerWidth / 22)));
     flakes = Array.from({ length: count }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      r: Math.random() * 2.4 + 1.1,
-      vy: Math.random() * 0.9 + 0.45,
-      vx: (Math.random() - 0.5) * 0.45,
-      alpha: Math.random() * 0.5 + 0.3
+      x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+      r: Math.random() * 2.4 + 1.1, vy: Math.random() * 0.9 + 0.45, vx: (Math.random() - 0.5) * 0.45, alpha: Math.random() * 0.5 + 0.3
     }));
   };
-
   const stopSnow = () => {
-    if (animFrameId !== null) {
-      cancelAnimationFrame(animFrameId);
-      animFrameId = null;
-    }
+    if (animFrameId !== null) { cancelAnimationFrame(animFrameId); animFrameId = null; }
     if (snowCanvas) snowCanvas.getContext("2d")?.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
   };
-
   const tickSnow = () => {
-    if (!snowCanvas || document.hidden || currentTheme !== "christmas" || !snowEnabled) {
-      animFrameId = null;
-      return;
-    }
+    if (!snowCanvas || document.hidden || currentTheme !== "christmas" || !snowEnabled) { animFrameId = null; return; }
     const ctx = snowCanvas.getContext("2d");
     if (!ctx) return;
-
     ctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
     for (const f of flakes) {
-      f.y += f.vy;
-      f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
+      f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
       if (f.y > snowCanvas.height + 5) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
       if (f.x > snowCanvas.width + 5) f.x = -5;
       if (f.x < -5) f.x = snowCanvas.width + 5;
-
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(248, 250, 252, ${f.alpha})`;
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(248, 250, 252, ${f.alpha})`; ctx.fill();
     }
     animFrameId = requestAnimationFrame(tickSnow);
   };
-
   const syncSnow = () => {
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (snowEnabled && currentTheme === "christmas" && !reduceMotion && !document.hidden) {
-      document.body.removeAttribute("data-snow");
-      resizeCanvas();
+      document.body.removeAttribute("data-snow"); resizeCanvas();
       if (!flakes.length) initFlakes();
       if (animFrameId === null) animFrameId = requestAnimationFrame(tickSnow);
-    } else {
-      document.body.dataset.snow = "off";
-      stopSnow();
-    }
+    } else { document.body.dataset.snow = "off"; stopSnow(); }
     if (toggleSnowBtn) {
       toggleSnowBtn.style.display = currentTheme === "christmas" ? "inline-flex" : "none";
       toggleSnowBtn.textContent = snowEnabled ? "❄️ Snow: On" : "❄️ Snow: Off";
     }
   };
-
   const applyTheme = (theme) => {
     currentTheme = supportedThemes.includes(theme) ? theme : "christmas";
     if (currentTheme === "default") delete document.body.dataset.theme;
     else document.body.dataset.theme = currentTheme;
-
     safeStorage.setItem("nba_hub_theme", currentTheme);
     if (themeSelect) themeSelect.value = currentTheme;
     if (quickThemeBtn) quickThemeBtn.textContent = themeLabels[currentTheme] || "🎄 Theme";
@@ -3571,64 +2703,36 @@ function setupThemesAndSnow() {
     applyTheme(supportedThemes[(idx + 1) % supportedThemes.length]);
   });
   toggleSnowBtn?.addEventListener("click", () => {
-    snowEnabled = !snowEnabled;
-    safeStorage.setItem("nba_hub_snow", snowEnabled ? "on" : "off");
-    syncSnow();
+    snowEnabled = !snowEnabled; safeStorage.setItem("nba_hub_snow", snowEnabled ? "on" : "off"); syncSnow();
   });
-
-  window.addEventListener("resize", () => {
-    if (currentTheme === "christmas" && snowEnabled) {
-      resizeCanvas();
-      initFlakes();
-    }
-  });
+  window.addEventListener("resize", () => { if (currentTheme === "christmas" && snowEnabled) { resizeCanvas(); initFlakes(); } });
   document.addEventListener("visibilitychange", syncSnow);
   applyTheme(currentTheme);
 }
 
 /* -----------------------------------------------------
- * 16. FUSION AI ASSISTANT (CLOUD + SMART HYBRID ENGINE)
+ * 16. FUSION AI ASSISTANT & BROWSER TAB FAVICON
  * ----------------------------------------------------- */
 function setupSiteFavicon() {
   const link = document.getElementById("siteFavicon");
   if (!link) return;
   const img = new Image();
-  img.onerror = () => {
-    const svgFallback = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="14" fill="#ffffff"/>
-      <rect x="4" y="6" width="20" height="52" rx="6" fill="#002D72"/>
-      <path d="M14 6h4a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6h-4z" fill="#C8102E"/>
-      <circle cx="14" cy="24" r="5" fill="#ffffff"/>
-      <path d="M11 30c4 0 7 4 7 9l-2 13h-4l1-11-3-1z" fill="#ffffff"/>
-      <circle cx="20" cy="36" r="3" fill="#ffffff"/>
-      <text x="27" y="42" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="18" fill="#002D72">HUB</text>
-    </svg>`;
-    link.type = "image/svg+xml";
-    link.href = `data:image/svg+xml,${encodeURIComponent(svgFallback)}`;
+  img.onload = () => {
+    link.type = "image/png";
+    link.href = "hub-logo.png";
   };
-  img.src = link.getAttribute("href") || "hub-logo.png";
+  img.src = "hub-logo.png";
 }
 
 function appendInlineFormattedText(parent, text) {
   const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
-  let lastIndex = 0;
-  let match;
+  let lastIndex = 0, match;
   while ((match = tokenRegex.exec(text)) !== null) {
     if (match.index > lastIndex) parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
     const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
-      const strong = document.createElement("strong");
-      strong.textContent = token.slice(2, -2);
-      parent.append(strong);
-    } else if (token.startsWith("*") && token.endsWith("*")) {
-      const em = document.createElement("em");
-      em.textContent = token.slice(1, -1);
-      parent.append(em);
-    } else if (token.startsWith("`") && token.endsWith("`")) {
-      const code = document.createElement("code");
-      code.textContent = token.slice(1, -1);
-      parent.append(code);
-    }
+    if (token.startsWith("**") && token.endsWith("**")) { const s = document.createElement("strong"); s.textContent = token.slice(2, -2); parent.append(s); }
+    else if (token.startsWith("*") && token.endsWith("*")) { const e = document.createElement("em"); e.textContent = token.slice(1, -1); parent.append(e); }
+    else if (token.startsWith("`") && token.endsWith("`")) { const c = document.createElement("code"); c.textContent = token.slice(1, -1); parent.append(c); }
     lastIndex = tokenRegex.lastIndex;
   }
   if (lastIndex < text.length) parent.append(document.createTextNode(text.slice(lastIndex)));
@@ -3637,198 +2741,105 @@ function appendInlineFormattedText(parent, text) {
 function renderSafeMarkdown(container, markdownText) {
   container.replaceChildren();
   const lines = String(markdownText || "").replace(/\r\n/g, "\n").split("\n");
-  let i = 0;
-  let listEl = null;
-
-  const flushList = () => {
-    if (listEl) {
-      container.append(listEl);
-      listEl = null;
-    }
-  };
-
+  let i = 0, listEl = null;
+  const flushList = () => { if (listEl) { container.append(listEl); listEl = null; } };
   while (i < lines.length) {
     const line = lines[i];
     if (line.trim().startsWith("```")) {
-      flushList();
-      const codeLines = [];
-      i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith("```")) {
-        codeLines.push(lines[i]);
-        i += 1;
-      }
-      const pre = document.createElement("pre");
-      const code = document.createElement("code");
-      code.textContent = codeLines.join("\n");
-      pre.append(code);
-      container.append(pre);
-      i += 1;
-      continue;
+      flushList(); const codeLines = []; i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) { codeLines.push(lines[i]); i += 1; }
+      const pre = document.createElement("pre"), code = document.createElement("code");
+      code.textContent = codeLines.join("\n"); pre.append(code); container.append(pre); i += 1; continue;
     }
-
     const headingMatch = line.match(/^#{1,4}\s+(.*)$/);
-    if (headingMatch) {
-      flushList();
-      const h4 = document.createElement("h4");
-      appendInlineFormattedText(h4, headingMatch[1]);
-      container.append(h4);
-      i += 1;
-      continue;
-    }
-
+    if (headingMatch) { flushList(); const h4 = document.createElement("h4"); appendInlineFormattedText(h4, headingMatch[1]); container.append(h4); i += 1; continue; }
     const bulletMatch = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
-    if (bulletMatch) {
-      if (!listEl) listEl = document.createElement("ul");
-      const li = document.createElement("li");
-      appendInlineFormattedText(li, bulletMatch[1]);
-      listEl.append(li);
-      i += 1;
-      continue;
-    }
-
-    if (!line.trim()) {
-      flushList();
-      i += 1;
-      continue;
-    }
-
-    flushList();
-    const p = document.createElement("p");
-    appendInlineFormattedText(p, line);
-    container.append(p);
-    i += 1;
+    if (bulletMatch) { if (!listEl) listEl = document.createElement("ul"); const li = document.createElement("li"); appendInlineFormattedText(li, bulletMatch[1]); listEl.append(li); i += 1; continue; }
+    if (!line.trim()) { flushList(); i += 1; continue; }
+    flushList(); const p = document.createElement("p"); appendInlineFormattedText(p, line); container.append(p); i += 1;
   }
   flushList();
 }
 
 function safeMathEvaluate(expr) {
-  const cleaned = expr
-    .replace(/\bpi\b/gi, String(Math.PI))
-    .replace(/×/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/\^/g, "**")
-    .trim();
-
+  const cleaned = expr.replace(/\bpi\b/gi, String(Math.PI)).replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").trim();
   if (!/^[0-9+\-*/().%\s*]+$/.test(cleaned) || cleaned.length > 120) return null;
-
   let pos = 0;
   const skipWs = () => { while (pos < cleaned.length && cleaned[pos] === " ") pos += 1; };
-
   function parseExpression() {
-    let val = parseTerm();
-    skipWs();
-    while (pos < cleaned.length && (cleaned[pos] === "+" || cleaned[pos] === "-")) {
-      const op = cleaned[pos++];
-      const rhs = parseTerm();
-      val = op === "+" ? val + rhs : val - rhs;
-      skipWs();
-    }
+    let val = parseTerm(); skipWs();
+    while (pos < cleaned.length && (cleaned[pos] === "+" || cleaned[pos] === "-")) { const op = cleaned[pos++]; const rhs = parseTerm(); val = op === "+" ? val + rhs : val - rhs; skipWs(); }
     return val;
   }
-
   function parseTerm() {
-    let val = parsePower();
-    skipWs();
+    let val = parsePower(); skipWs();
     while (pos < cleaned.length && (cleaned[pos] === "*" || cleaned[pos] === "/" || cleaned[pos] === "%")) {
       if (cleaned.slice(pos, pos + 2) === "**") break;
-      const op = cleaned[pos++];
-      const rhs = parsePower();
-      if (op === "*") val *= rhs;
-      else if (op === "/") val /= rhs;
-      else val %= rhs;
+      const op = cleaned[pos++]; const rhs = parsePower();
+      if (op === "*") val *= rhs; else if (op === "/") val /= rhs; else val %= rhs;
       skipWs();
     }
     return val;
   }
-
   function parsePower() {
-    let val = parseUnary();
-    skipWs();
-    if (cleaned.slice(pos, pos + 2) === "**") {
-      pos += 2;
-      val = Math.pow(val, parsePower());
-    }
+    let val = parseUnary(); skipWs();
+    if (cleaned.slice(pos, pos + 2) === "**") { pos += 2; val = Math.pow(val, parsePower()); }
     return val;
   }
-
   function parseUnary() {
     skipWs();
     if (cleaned[pos] === "-") { pos += 1; return -parseUnary(); }
     if (cleaned[pos] === "+") { pos += 1; return parseUnary(); }
     return parsePrimary();
   }
-
   function parsePrimary() {
     skipWs();
-    if (cleaned[pos] === "(") {
-      pos += 1;
-      const val = parseExpression();
-      skipWs();
-      if (cleaned[pos] !== ")") throw new Error("Mismatched parenthesis");
-      pos += 1;
-      return val;
-    }
+    if (cleaned[pos] === "(") { pos += 1; const val = parseExpression(); skipWs(); if (cleaned[pos] !== ")") throw new Error("Paren"); pos += 1; return val; }
     const start = pos;
     while (pos < cleaned.length && /[0-9.]/.test(cleaned[pos])) pos += 1;
-    if (start === pos) throw new Error("Unexpected token");
+    if (start === pos) throw new Error("Token");
     const num = Number(cleaned.slice(start, pos));
-    if (!Number.isFinite(num)) throw new Error("Invalid number");
+    if (!Number.isFinite(num)) throw new Error("Num");
     return num;
   }
-
   try {
-    const result = parseExpression();
-    skipWs();
+    const result = parseExpression(); skipWs();
     if (pos !== cleaned.length || !Number.isFinite(result)) return null;
     return Number.isInteger(result) ? result : Number(result.toFixed(6));
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 function solveWordMath(question) {
   const q = question.trim();
-
-  // Percentage: "25% of 80" or "25 percent of 80"
   const pctMatch = q.match(/(-?\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(-?\d+(?:\.\d+)?)/i);
   if (pctMatch) {
-    const pct = Number(pctMatch[1]);
-    const base = Number(pctMatch[2]);
-    const ans = Number(((pct / 100) * base).toFixed(6));
-    return { expr: `${pct}% × ${base}`, ans };
+    const pct = Number(pctMatch[1]), base = Number(pctMatch[2]);
+    return { expr: `${pct}% × ${base}`, ans: Number(((pct / 100) * base).toFixed(6)) };
   }
-
-  // Square root: "square root of 144" or "sqrt(144)"
   const sqrtMatch = q.match(/(?:square\s+root\s+of|sqrt\s*\(?\s*)(-?\d+(?:\.\d+)?)\s*\)?/i);
   if (sqrtMatch) {
     const num = Number(sqrtMatch[1]);
-    if (num < 0) return { expr: `√(${num})`, ans: `${Number(Math.sqrt(-num).toFixed(6))}i (imaginary)` };
-    return { expr: `√${num}`, ans: Number(Math.sqrt(num).toFixed(6)) };
+    return num < 0 ? { expr: `√(${num})`, ans: `${Number(Math.sqrt(-num).toFixed(6))}i` } : { expr: `√${num}`, ans: Number(Math.sqrt(num).toFixed(6)) };
   }
-
-  // Normalize spoken math: "what is 12 times 8", "100 divided by 4", etc.
   const normalized = q
     .replace(/^(?:please\s+)?(?:can you\s+)?(?:calculate|compute|evaluate|solve|what(?:'s| is)|how much is)\s+/i, "")
-    .replace(/\bmultiplied by\b|\btimes\b/gi, "*")
-    .replace(/\bdivided by\b|\bover\b/gi, "/")
-    .replace(/\bplus\b|\band\b/gi, "+")
-    .replace(/\bminus\b|\bsubtract\b/gi, "-")
-    .replace(/\bto the power of\b/gi, "^")
-    .replace(/\bsquared\b/gi, "^2")
-    .replace(/\bcubed\b/gi, "^3")
-    .replace(/[?=]+$/g, "")
-    .trim();
-
+    .replace(/\bmultiplied by\b|\btimes\b/gi, "*").replace(/\bdivided by\b|\bover\b/gi, "/")
+    .replace(/\bplus\b|\band\b/gi, "+").replace(/\bminus\b|\bsubtract\b/gi, "-")
+    .replace(/\bto the power of\b/gi, "^").replace(/\bsquared\b/gi, "^2").replace(/\bcubed\b/gi, "^3")
+    .replace(/[?=]+$/g, "").trim();
   const val = safeMathEvaluate(normalized);
-  if (val !== null) return { expr: normalized, ans: val };
-  return null;
+  return val !== null ? { expr: normalized, ans: val } : null;
 }
 
 function makeTimeoutSignal(ms) {
-  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-    ? AbortSignal.timeout(ms)
-    : undefined;
+  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
 }
+
+const GENERIC_NON_LOOKUP_WORDS = new Set([
+  "fun", "good", "bad", "cool", "nice", "great", "ok", "okay", "yes", "no", "maybe", "real", "fake",
+  "true", "false", "smart", "funny", "bored", "boring", "happy", "sad", "mad", "angry", "fine",
+  "me", "you", "he", "she", "it", "they", "we", "this", "that", "here", "there", "something", "anything", "nothing"
+]);
 
 function extractCleanTopics(queryText) {
   const rawClean = queryText.replace(/[?!.]+$/g, "").trim();
@@ -3838,30 +2849,23 @@ function extractCleanTopics(queryText) {
     .replace(/^(?:what's|who's|where's|when's|why's|how's)\s+/i, "")
     .replace(/^(?:the\s+)?(?:meaning|definition|history|height|age|capital|population|speed|size)\s+of\s+/i, "")
     .trim();
-
   const candidates = [];
-  if (stripped && stripped.length >= 2) candidates.push(stripped);
-  if (rawClean && rawClean.toLowerCase() !== stripped.toLowerCase()) candidates.push(rawClean);
+  if (stripped && stripped.length >= 2 && !GENERIC_NON_LOOKUP_WORDS.has(stripped.toLowerCase())) candidates.push(stripped);
+  if (rawClean && rawClean.toLowerCase() !== stripped.toLowerCase() && !GENERIC_NON_LOOKUP_WORDS.has(rawClean.toLowerCase())) candidates.push(rawClean);
   return candidates;
 }
 
 function pickDirectSentence(question, extract) {
   const sentences = extract.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
   if (sentences.length <= 1) return { direct: sentences[0] || extract, rest: [] };
-
   const qLower = question.toLowerCase();
   const stopWords = new Set(["what", "when", "where", "which", "who", "whom", "whose", "why", "how", "is", "are", "was", "were", "the", "a", "an", "in", "on", "at", "of", "to", "for", "and", "or", "do", "does", "did", "can", "you", "tell", "me", "about", "much", "many"]);
   const qWords = qLower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
-
-  let bestIndex = 0;
-  let bestScore = -1;
-
+  let bestIndex = 0, bestScore = -1;
   sentences.forEach((sentence, idx) => {
     const sLower = sentence.toLowerCase();
     let score = idx === 0 ? 1.5 : 0;
-    for (const w of qWords) {
-      if (sLower.includes(w)) score += 2;
-    }
+    for (const w of qWords) if (sLower.includes(w)) score += 2;
     if (/\b(?:when|year|date)\b/.test(qLower) && /\b\d{4}\b/.test(sentence)) score += 3;
     if (/\b(?:tall|height|high)\b/.test(qLower) && /\b(?:m|meters|metres|ft|feet|cm|tall|height|elevation)\b/i.test(sentence)) score += 3.5;
     if (/\b(?:fast|speed)\b/.test(qLower) && /\b(?:km\/h|mph|speed|fast)\b/i.test(sentence)) score += 3.5;
@@ -3869,54 +2873,44 @@ function pickDirectSentence(question, extract) {
     if (/\b(?:because|why)\b/.test(qLower) && /\b(?:because|due to|caused by|result of|since)\b/i.test(sentence)) score += 3;
     if (/\b(?:capital)\b/.test(qLower) && /\b(?:capital)\b/i.test(sentence)) score += 3.5;
     if (/\b(?:invented|created|founded|discovered)\b/.test(qLower) && /\b(?:invented|created|founded|discovered|established)\b/i.test(sentence)) score += 3.5;
-    if (score > bestScore) {
-      bestScore = score;
-      bestIndex = idx;
-    }
+    if (score > bestScore) { bestScore = score; bestIndex = idx; }
   });
-
-  const direct = sentences[bestIndex];
-  const rest = sentences.filter((_, idx) => idx !== bestIndex).slice(0, 3);
-  return { direct, rest };
+  return { direct: sentences[bestIndex], rest: sentences.filter((_, idx) => idx !== bestIndex).slice(0, 3) };
 }
 
 async function fetchWikipediaSummary(queryText) {
   const candidates = extractCleanTopics(queryText);
   if (!candidates.length) return null;
+  const userAskedMedia = /\b(song|album|band|singer|rapper|music|movie|film|tv|show|series|game|book)\b/i.test(queryText);
 
   for (const term of candidates) {
     try {
       const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(term)}&srlimit=5&utf8=1&format=json&origin=*`;
       const searchRes = await fetch(searchUrl, { signal: makeTimeoutSignal(5500) });
       if (!searchRes.ok) continue;
-      const searchJson = await searchRes.json();
-      const hits = searchJson?.query?.search || [];
+      const hits = (await searchRes.json())?.query?.search || [];
       if (!hits.length) continue;
 
-      const filteredHits = hits.filter(
-        h => !/\(disambiguation\)/i.test(h.title) && !/may refer to:/i.test(h.snippet || "")
-      );
+      const filteredHits = hits.filter(h => {
+        if (/\(disambiguation\)/i.test(h.title) || /may refer to:/i.test(h.snippet || "")) return false;
+        if (!userAskedMedia && /\((?:song|album|band|film|tv series|single|ep)\)/i.test(h.title)) return false;
+        return true;
+      });
       const pickedTitles = (filteredHits.length ? filteredHits : hits).slice(0, 3).map(h => h.title);
 
       const extractUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info|pageprops&exintro=1&explaintext=1&inprop=url&redirects=1&titles=${encodeURIComponent(pickedTitles.join("|"))}&format=json&origin=*`;
       const extractRes = await fetch(extractUrl, { signal: makeTimeoutSignal(5500) });
       if (!extractRes.ok) continue;
-      const extractJson = await extractRes.json();
-      const pages = Object.values(extractJson?.query?.pages || {});
-
+      const pages = Object.values((await extractRes.json())?.query?.pages || {});
       const validPage = pages.find(p => p && !p.missing && p.extract && p.pageprops?.disambiguation === undefined)
         || pages.find(p => p && !p.missing && p.extract);
-
       if (validPage?.extract) {
         return {
-          title: validPage.title,
-          extract: validPage.extract.trim(),
+          title: validPage.title, extract: validPage.extract.trim(),
           url: validPage.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(validPage.title.replace(/\s+/g, "_"))}`
         };
       }
-    } catch {
-      continue;
-    }
+    } catch { continue; }
   }
   return null;
 }
@@ -3935,15 +2929,13 @@ function getBasketballCoachingAnswer(lower) {
     return `### 🏀 Vertical Jump & Conditioning\n- **Plyometrics:** Box jumps, squat jumps, and pogo hops build explosive fast-twitch power.\n- **Strength Base:** Bodyweight squats, lunges, calf raises, and core planks improve lift and landing stability.\n- **Recovery:** Warm up before workouts and get proper sleep and hydration so muscles grow stronger.`;
   }
   if (/position|point guard|shooting guard|small forward|power forward|center/i.test(lower) && /basketball|nba/i.test(lower)) {
-    return `### 🏀 The 5 Basketball Positions\n- **Point Guard (PG / 1):** Primary ball-handler and playmaker who runs the offense.\n- **Shooting Guard (SG / 2):** Perimeter scorer, shooter, and wing defender.\n- **Small Forward (SF / 3):** Versatile wing who scores, rebounds, and guards multiple spots.\n- **Power Forward (PF / 4):** Physical inside/outside forward who screens, rebounds, and stretches the floor.\n- **Center (C / 5):** Rim protector, rebounder, and paint anchor.`;
+    return `### 🏀 The 5 Basketball Positions\n- **Point Guard (PG / 1):** Primary ball-handler and playmaker.\n- **Shooting Guard (SG / 2):** Perimeter scorer and wing defender.\n- **Small Forward (SF / 3):** Versatile wing scorer/defender.\n- **Power Forward (PF / 4):** Inside/outside forward who screens and rebounds.\n- **Center (C / 5):** Rim protector and paint anchor.`;
   }
   return null;
 }
 
 function getCodingAnswer(lower) {
-  if (!/(how to|example|code|snippet|write|create|fix|error|bug|syntax|function|script)/i.test(lower)) {
-    return null;
-  }
+  if (!/(how to|example|code|snippet|write|create|fix|error|bug|syntax|function|script)/i.test(lower)) return null;
   if (/fetch|api|async/i.test(lower)) {
     return `### 💻 JavaScript \`fetch()\` Example\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Always check \`response.ok\` because \`fetch()\` only rejects on network failures.`;
   }
@@ -3962,61 +2954,93 @@ function getCodingAnswer(lower) {
 async function buildFusionLocalReply(question, mode, history) {
   const q = question.trim();
   const lower = q.toLowerCase();
-
   if (!q) return "Please type a question and I'll do my best to answer it!";
 
-  // 1. Follow-up elaboration using previous message in history
+  // 1. Follow-up elaboration
   if (/^(?:tell me more|continue|elaborate|why\??|more details?|explain more|what else\??)$/i.test(lower) && history.length > 1) {
     const prevUserMsg = [...history].reverse().find((m, idx) => idx > 0 && m.role === "user");
     if (prevUserMsg) {
       const wikiFollow = await fetchWikipediaSummary(prevUserMsg.content);
-      if (wikiFollow) {
-        return `### 🌐 More About ${wikiFollow.title}\n${wikiFollow.extract}\n\n- **Source:** ${wikiFollow.url}`;
-      }
+      if (wikiFollow) return `### 🌐 More About ${wikiFollow.title}\n${wikiFollow.extract}\n\n- **Source:** ${wikiFollow.url}`;
     }
   }
 
-  // 2. Date / Time / Day in user's chosen timezone
+  // 2. Conversational, AI-directed, & opinion questions (prevents random song/movie hits like "Fun, Fun, Fun"!)
+  if (/^(?:hi|hello|hey|yo|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower)) {
+    return `### 🎄 Hey there! I'm NBA Hub Fusion AI\nAsk me **any** question — NBA stats, science, history, geography, math, unit conversions, coding, or basketball training tips!`;
+  }
+  if (/\b(?:are (?:you|u)|is (?:he|it|this|the ai|nba hub))\s+(?:fun|cool|good|nice|smart|awesome|helpful|real|human|a bot|an ai)\b|\bis (?:he|it) fun\b/i.test(lower)) {
+    return `Haha, I try to be! 😄 You can ask me basketball questions, math problems, science facts, jokes, coin flips, or even test your brain in the **🧠 General Trivia Challenge**! What do you want to try?`;
+  }
+  if (/ignoring me|not answering|why.*ignore/i.test(lower)) {
+    return `I'm definitely not ignoring you! I'm right here — ask me any question directly (for example: *"Who won the 2026 NBA championship?"*, *"25% of 80"*, or *"Why is the sky blue?"*) and I'll answer it.`;
+  }
+  if (/how are you|how's it going|how r u|how are u/i.test(lower)) {
+    return `I'm doing great and ready to help! What question can I answer for you today? 🏀`;
+  }
+  if (/thank(?:s| you)|thx|appreciate it/i.test(lower)) {
+    return `You're welcome! Ask me anything else whenever you're ready. 🏀`;
+  }
+  if (/i(?:'m| am)?\s*bored|what should i do|entertain me/i.test(lower)) {
+    return `### 🏀 Cure Your Boredom on NBA Hub!\n- Play a round in **🧠 General Trivia Challenge** (32 questions across NBA, Science, Animals, Space & more)\n- Ask me to **flip a coin**, **roll a dice**, or **tell a joke**\n- Jump into **💬 Live Fan Chat** or debate who's the GOAT in **Community Posts**!`;
+  }
+  if (/who are you|what are you|what is your name|what can you do/i.test(lower)) {
+    return `### ✨ About NBA Hub Fusion AI\nI'm the built-in assistant for **NBA Hub**. I can:\n- Answer **general questions** (science, history, animals, geography, people, sports)\n- Look up **NBA teams, players, arenas, and NBA vs FIBA rules**\n- Solve **math & word problems** and convert units\n- Give **basketball drills** and **coding examples**`;
+  }
+  if (/\b(?:who is|who's)\s+(?:the\s+)?goat\b|\bbest basketball player\b/i.test(lower)) {
+    return `### 🐐 The NBA GOAT Debate\nMost fans narrow it down to:\n- **Michael Jordan:** 6–0 in the Finals, 6x Finals MVP, 5x MVP, 10 scoring titles.\n- **LeBron James:** All-time leading scorer, 4x Champion, 4x Finals MVP, 4x MVP, unmatched longevity.\n- **Kareem Abdul-Jabbar:** 6x Champion, 6x MVP, 38,387 career points.\nWho's your #1?`;
+  }
+  if (/\b(?:do you like|favorite)\s+(?:team|player|sport|basketball|color|food)\b/i.test(lower)) {
+    return `As **NBA Hub Fusion AI**, I cheer for great basketball from every team — especially clutch three-pointers and buzzer-beaters! 🏀 Who's your favorite NBA team or player?`;
+  }
+  const isOpinionMatch = lower.match(/^(?:is|are)\s+([a-z0-9\s]{2,35}?)\s+(fun|good|cool|hard|easy|worth it|awesome|popular|healthy)\b/i);
+  if (isOpinionMatch && !/\b(?:song|album|movie|book)\b/i.test(lower)) {
+    const topic = isOpinionMatch[1].trim();
+    const adj = isOpinionMatch[2].toLowerCase();
+    if (/basketball|hoops|nba/i.test(topic)) {
+      return `Yes! **Basketball** is one of the most ${adj} sports in the world — fast-paced, great cardio, and easy to practice solo or with friends. Want shooting or handle tips? 🏀`;
+    }
+    if (/coding|programming|javascript|python|html|css/i.test(topic)) {
+      return `Yes! **Coding** can be really ${adj} once you get the hang of it — it lets you build real websites, apps, and games just like this NBA Hub! 💻`;
+    }
+    return `Many people find **${topic}** really ${adj}! If you'd like facts or details about **${topic}**, ask *"Tell me about ${topic}"* and I'll look it up for you.`;
+  }
+
+  // 3. Date / Time / Day
   if (/(?:what|tell me).*(?:time|date|day|year)\b|^time\??$|^date\??$/i.test(lower)) {
     const tz = document.getElementById("timeZoneSelect")?.value || "America/New_York";
-    const now = new Date();
     const formatted = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz,
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    }).format(now);
+      timeZone: tz, weekday: "long", year: "numeric", month: "long", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    }).format(new Date());
     return `### 🕒 Current Date & Time\n- **Time Zone:** ${tz.replace(/_/g, " ")}\n- **Now:** **${formatted}**`;
   }
 
-  // 3. Fun interactive utilities (coin flip, dice roll, random number)
-  if (/flip a coin|coin flip|heads or tails/i.test(lower)) {
-    const side = Math.random() < 0.5 ? "Heads" : "Tails";
-    return `### 🪙 Coin Flip\nIt landed on **${side}**!`;
-  }
-  if (/roll a die|roll a dice|roll dice/i.test(lower)) {
-    const roll = Math.floor(Math.random() * 6) + 1;
-    return `### 🎲 Dice Roll\nYou rolled a **${roll}**!`;
-  }
+  // 4. Interactive utilities
+  if (/flip a coin|coin flip|heads or tails/i.test(lower)) return `### 🪙 Coin Flip\nIt landed on **${Math.random() < 0.5 ? "Heads" : "Tails"}**!`;
+  if (/roll a die|roll a dice|roll dice/i.test(lower)) return `### 🎲 Dice Roll\nYou rolled a **${Math.floor(Math.random() * 6) + 1}**!`;
   const randRange = lower.match(/random number.*?(?:between\s+)?(\d+)\s+(?:and|to)\s+(\d+)/i);
   if (randRange) {
-    const min = Math.min(Number(randRange[1]), Number(randRange[2]));
-    const max = Math.max(Number(randRange[1]), Number(randRange[2]));
-    const picked = Math.floor(Math.random() * (max - min + 1)) + min;
-    return `### 🎯 Random Number (${min}–${max})\nYour number is **${picked}**!`;
+    const min = Math.min(Number(randRange[1]), Number(randRange[2])), max = Math.max(Number(randRange[1]), Number(randRange[2]));
+    return `### 🎯 Random Number (${min}–${max})\nYour number is **${Math.floor(Math.random() * (max - min + 1)) + min}**!`;
+  }
+  if (/tell me a joke|make me laugh|funny joke/i.test(lower)) {
+    const jokes = [
+      "Why was Cinderella bad at basketball? Because she always ran away from the ball! 🏀",
+      "Why are basketball players messy eaters? Because they're always dribbling!",
+      "Why couldn't the basketball team go on vacation? Because they weren't allowed to travel!"
+    ];
+    return `### 😄 Here's a Joke\n${jokes[Math.floor(Math.random() * jokes.length)]}`;
+  }
+  if (/(?:who made|who created|who built|about the dev|about dev|developer.*birthday|how old.*dev)/i.test(lower)) {
+    return `### 👑 About the NBA Hub Creator\n- **Developer:** Madusha (\`${DEV_ADMIN_EMAIL}\`), a 10-year-old basketball player (born December 31, 2016) and young software builder whose dream is to play in the NBA.\n- Scroll down to **About dev** to read his story and watch his shooting tips video!`;
   }
 
-  // 4. Basketball True Shooting Percentage (TS%)
+  // 5. True Shooting Percentage (TS%)
   const tsMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:pts|points).*?(\d+(?:\.\d+)?)\s*(?:fga|field goal).*?(\d+(?:\.\d+)?)\s*(?:fta|free throw)/i);
   if (tsMatch || (/true shooting|\bts%/i.test(lower) && /\d+/.test(q))) {
     if (tsMatch) {
-      const pts = Number(tsMatch[1]);
-      const fga = Number(tsMatch[2]);
-      const fta = Number(tsMatch[3]);
+      const pts = Number(tsMatch[1]), fga = Number(tsMatch[2]), fta = Number(tsMatch[3]);
       const tsa = 2 * (fga + 0.44 * fta);
       const tsPct = tsa > 0 ? ((pts / tsa) * 100).toFixed(1) : "0.0";
       return `### 📊 True Shooting Percentage (TS%) Breakdown\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Inputs:** ${pts} PTS, ${fga} FGA, ${fta} FTA\n- **Result:** **${tsPct}% TS** (${Number(tsPct) >= 60 ? "elite scoring efficiency!" : "solid scoring efficiency."})`;
@@ -4024,18 +3048,14 @@ async function buildFusionLocalReply(question, mode, history) {
     return `### 📊 True Shooting Percentage (TS%)\n- **Formula:** \`TS% = PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try: *"Calculate TS% for 30 points on 18 FGA and 6 FTA"*.`;
   }
 
-  // 5. Math & Word Math
+  // 6. Math & Word Math
   const solvedMath = solveWordMath(q);
-  if (solvedMath) {
-    return `### 🧮 Answer\n- **Expression:** \`${solvedMath.expr}\`\n- **Result:** **${solvedMath.ans}**`;
-  }
+  if (solvedMath) return `### 🧮 Answer\n- **Expression:** \`${solvedMath.expr}\`\n- **Result:** **${solvedMath.ans}**`;
 
-  // 6. Unit conversions
+  // 7. Unit conversions
   const unitMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)\s+(?:to|in|into)\s+(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)/i);
   if (unitMatch) {
-    const val = Number(unitMatch[1]);
-    const from = unitMatch[2].toLowerCase();
-    const to = unitMatch[3].toLowerCase();
+    const val = Number(unitMatch[1]), from = unitMatch[2].toLowerCase(), to = unitMatch[3].toLowerCase();
     let converted = null;
     if ((from === "ft" || from === "feet") && to === "cm") converted = `${(val * 30.48).toFixed(2)} cm`;
     else if (from === "cm" && (to === "ft" || to === "feet")) converted = `${(val / 30.48).toFixed(2)} ft`;
@@ -4054,78 +3074,37 @@ async function buildFusionLocalReply(question, mode, history) {
     if (converted) return `### 📏 Unit Conversion\n- **${val} ${from}** = **${converted}**`;
   }
 
-  // 7. Conversational / Identity / Jokes / Site & Creator Info
-  if (/^(?:hi|hello|hey|yo|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower)) {
-    return `### 🎄 Hey there! I'm NBA Hub Fusion AI\nAsk me **any** question — NBA stats, science, history, geography, math, unit conversions, coding, or basketball training tips!`;
-  }
-  if (/how are you|how's it going|how r u/i.test(lower)) {
-    return `I'm doing great and ready to help! What question can I answer for you today? 🏀`;
-  }
-  if (/thank(s| you)|thx|appreciate it/i.test(lower)) {
-    return `You're welcome! Ask me anything else whenever you're ready. 🏀`;
-  }
-  if (/who are you|what are you|what is your name|what can you do/i.test(lower)) {
-    return `### ✨ About NBA Hub Fusion AI\nI'm the built-in assistant for **NBA Hub**. I can:\n- Answer **general questions** (science, history, animals, geography, people, sports)\n- Look up **NBA teams, players, arenas, and NBA vs FIBA rules**\n- Solve **math & word problems** and convert units\n- Give **basketball drills** and **coding examples**`;
-  }
-  if (/tell me a joke|make me laugh|funny joke/i.test(lower)) {
-    const jokes = [
-      "Why was Cinderella bad at basketball? Because she always ran away from the ball! 🏀",
-      "Why are basketball players messy eaters? Because they're always dribbling!",
-      "Why couldn't the basketball team go on vacation? Because they weren't allowed to travel!"
-    ];
-    return `### 😄 Here's a Joke\n${jokes[Math.floor(Math.random() * jokes.length)]}`;
-  }
-  if (/(?:who made|who created|who built|about the dev|about dev|developer.*birthday|how old.*dev)/i.test(lower)) {
-    return `### 👑 About the NBA Hub Creator\n- **Developer:** Madusha (\`${DEV_ADMIN_EMAIL}\`), a 10-year-old basketball player (born December 31, 2016) and young software builder whose dream is to play in the NBA.\n- Scroll to the **About dev** card at the bottom to read his story and watch his shooting tips video!`;
-  }
-
   // 8. NBA vs FIBA rules
   if (/nba.*fiba|fiba.*nba|difference.*nba.*fiba/i.test(lower)) {
     return `### ⚖️ NBA vs. FIBA Rules Comparison\n- **Quarter Length:** NBA plays **4 × 12 minutes** (48 min); FIBA plays **4 × 10 minutes** (40 min).\n- **Three-Point Line:** NBA is **23 ft 9 in** (22 ft corners); FIBA is **22 ft 1.75 in** (21 ft 8 in corners).\n- **Foul Limit:** NBA allows **6 personal fouls**; FIBA allows **5 fouls**.\n- **Goaltending:** In FIBA, players may swat the ball once it touches the rim; in the NBA, touching the ball inside the cylinder is basket interference.`;
   }
 
   const en = translations.en;
-
-  // 9. NBA-specific direct Q&A (only answers directly when it matches what was asked; otherwise lets Wikipedia handle deeper questions!)
   const isSpecificFactQuestion = /\b(?:tall|height|weight|born|birthday|age|old|wife|kids|college|school|salary|net worth|drafted|number|jersey|shoe|stats|ppg|career)\b/i.test(lower);
 
   if (!isSpecificFactQuestion) {
-    // Specific arena / home court question
     if (/\b(?:arena|stadium|court|where do .* play|home)\b/i.test(lower)) {
-      const arenaHits = en.arenas.filter(a => {
-        const team = a.text.split(":")[0].toLowerCase();
-        return team.split(" ").some(w => w.length > 3 && lower.includes(w));
-      });
-      if (arenaHits.length) {
-        return `### 🏟️ NBA Arena Answer\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}`;
-      }
+      const arenaHits = en.arenas.filter(a => a.text.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
+      if (arenaHits.length) return `### 🏟️ NBA Arena Answer\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}`;
     }
-
-    // Specific championship count question
     if (/\b(?:how many (?:championships|rings|titles)|championships.*have)\b/i.test(lower)) {
       const teamHit = en.teams.find(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
       if (teamHit) return `### 🏆 Championship Info\n${teamHit}`;
       const playerHit = en.players.find(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
       if (playerHit) return `### 🏆 Player Career Info\n${playerHit}`;
     }
-
-    // 2026 Hub championship / MVP lore
     if (/2026.*(?:champion|mvp|finals|winner)|who won.*2026/i.test(lower)) {
       return `### 🏆 2026 NBA Hub Season Highlights\n- **2026 NBA Champions (Hub Edition):** New York Knicks\n- **2026 Finals MVP:** Jalen Brunson\n- Check **Today's NBA News (2026)** and **Latest League News** above for all 2026 storylines.`;
     }
   }
 
-  // Compare two NBA teams or players OR compare any two general topics via Wikipedia
+  // Compare two NBA teams/players or any two general topics
   const vsMatch = q.match(/(?:compare\s+)?(.+?)\s+(?:vs\.?|versus|and|compared to)\s+(.+)/i);
   if (/compare|vs\.?|versus|difference between/i.test(lower) && vsMatch) {
     const matchedTeams = en.teams.filter(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-    if (matchedTeams.length >= 2) {
-      return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}`;
-    }
+    if (matchedTeams.length >= 2) return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}`;
     const matchedPlayers = en.players.filter(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-    if (matchedPlayers.length >= 2) {
-      return `### ⭐ Player Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
-    }
+    if (matchedPlayers.length >= 2) return `### ⭐ Player Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
     const leftTerm = vsMatch[1].replace(/^(?:the\s+)?(?:difference\s+between|compare)\s+/i, "").trim();
     const rightTerm = vsMatch[2].replace(/[?!.]+$/g, "").trim();
     if (leftTerm.length >= 2 && rightTerm.length >= 2) {
@@ -4138,32 +3117,27 @@ async function buildFusionLocalReply(question, mode, history) {
     }
   }
 
-  // 10. Basketball coaching / drills
   const coachReply = getBasketballCoachingAnswer(lower);
   if (coachReply) return coachReply;
 
-  // 11. Coding snippet requests
   const codeReply = getCodingAnswer(lower);
   if (codeReply) return codeReply;
 
-  // 12. Site navigation / help questions
   if (/(?:how (?:do i|to)|where (?:is|can i)).*(?:sign in|register|chat|post|theme|christmas|snow|help|video|trivia)/i.test(lower)) {
-    return `### 🏀 NBA Hub Guide\n- **Sign In / Demo:** Click **⚡ 1-Click Demo Sign-In** in the Member Authentication box to try chat, posting, and profile editing right away.\n- **Themes & Snow:** Use **🎄 Theme** and **❄️ Snow** in the top bar (or open **⚙️ Settings** at the bottom).\n- **Support:** Open **🆘 Request Help** to message the developer.`;
+    return `### 🏀 NBA Hub Guide\n- **Sign In / Demo:** Click **⚡ 1-Click Demo Sign-In** in the Member Authentication box.\n- **Themes & Snow:** Use **🎄 Theme** and **❄️ Snow** in the top bar (or open **⚙️ Settings** at the bottom).\n- **Support:** Open **🆘 Request Help** to message the developer.`;
   }
 
-  // 13. Live Knowledge Lookup for ANY general or specific question (Wikipedia Action API)
+  // Live Wikipedia lookup for factual questions
   const wiki = await fetchWikipediaSummary(q);
   if (wiki) {
     const { direct, rest } = pickDirectSentence(q, wiki.extract);
     let reply = `### 🌐 ${wiki.title}\n**Answer:** ${direct}`;
-    if (rest.length && mode !== "quick") {
-      reply += `\n\n#### More Details\n${rest.map(s => `- ${s}`).join("\n")}`;
-    }
+    if (rest.length && mode !== "quick") reply += `\n\n#### More Details\n${rest.map(s => `- ${s}`).join("\n")}`;
     reply += `\n\n- **Source:** ${wiki.url}`;
     return reply;
   }
 
-  // 14. Offline / local NBA directory fallback if live lookup couldn't connect or find anything
+  // Offline / local NBA directory fallback
   const keywords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["what", "when", "where", "which", "about", "tell", "many", "does", "have", "with", "from", "this", "that", "your", "team", "player"].includes(w));
   if (keywords.length > 0) {
     const teamHits = en.teams.filter(t => keywords.some(k => t.toLowerCase().includes(k)));
@@ -4178,7 +3152,7 @@ async function buildFusionLocalReply(question, mode, history) {
     }
   }
 
-  return `### ✨ Fusion AI\nI couldn't reach a live answer for **"${q}"** right now.\n- Make sure you're connected to the internet for general-knowledge questions, or try rephrasing (for example: *"Who is Nikola Jokic?"*, *"Why is the sky blue?"*, or *"25% of 80"*).`;
+  return `### ✨ Fusion AI\nI couldn't find an exact match for **"${q}"**.\n- Try asking a specific question like *"How tall is LeBron James?"*, *"Why is the sky blue?"*, *"25% of 80"*, or *"Tell me a joke"*!`;
 }
 
 function setupAssistant() {
@@ -4190,7 +3164,6 @@ function setupAssistant() {
   const assistantAccessStatus = document.getElementById("assistantAccessStatus");
   const assistantModeSelect = document.getElementById("assistantModeSelect");
   const assistantEngineBadge = document.getElementById("assistantEngineBadge");
-
   const assistantHistory = [];
   let assistantRequestInProgress = false;
 
@@ -4198,35 +3171,19 @@ function setupAssistant() {
     if (!assistantConversation) return null;
     const message = document.createElement("div");
     message.className = `assistant-message ${type}`;
-
     if (type === "assistant-reply") {
-      const header = document.createElement("div");
-      header.className = "assistant-msg-header";
-      const label = document.createElement("span");
-      label.textContent = engineLabel || "✨ Fusion AI";
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "assistant-copy-btn";
-      copyBtn.textContent = "Copy";
+      const header = document.createElement("div"); header.className = "assistant-msg-header";
+      const label = document.createElement("span"); label.textContent = engineLabel || "✨ Fusion AI";
+      const copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.className = "assistant-copy-btn"; copyBtn.textContent = "Copy";
       copyBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          copyBtn.textContent = "✓ Copied";
-          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
-        } catch {
-          copyBtn.textContent = "Copy failed";
-        }
+        try { await navigator.clipboard.writeText(text); copyBtn.textContent = "✓ Copied"; setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400); }
+        catch { copyBtn.textContent = "Copy failed"; }
       });
       header.append(label, copyBtn);
-
-      const content = document.createElement("div");
-      content.className = "assistant-msg-content";
+      const content = document.createElement("div"); content.className = "assistant-msg-content";
       renderSafeMarkdown(content, text);
       message.append(header, content);
-    } else {
-      message.textContent = text;
-    }
-
+    } else message.textContent = text;
     assistantConversation.append(message);
     assistantConversation.scrollTop = assistantConversation.scrollHeight;
     return message;
@@ -4244,8 +3201,7 @@ function setupAssistant() {
 
   clearAssistantBtn?.addEventListener("click", () => {
     if (assistantRequestInProgress || !assistantConversation) return;
-    assistantHistory.length = 0;
-    assistantConversation.replaceChildren();
+    assistantHistory.length = 0; assistantConversation.replaceChildren();
     addAssistantMessage("**New chat started!** Ask anything — NBA, math, science, history, coding, or everyday questions.", "assistant-reply", "✨ Fusion AI");
     if (assistantInput) assistantInput.value = "";
     if (assistantAccessStatus) assistantAccessStatus.textContent = "New conversation ready.";
@@ -4256,39 +3212,28 @@ function setupAssistant() {
     e.preventDefault();
     const question = assistantInput?.value.trim() || "";
     if (!question || assistantRequestInProgress) return;
-
     const selectedMode = assistantModeSelect?.value || "fusion";
     assistantRequestInProgress = true;
     addAssistantMessage(question, "assistant-question");
     assistantHistory.push({ role: "user", content: question });
     if (assistantHistory.length > 12) assistantHistory.splice(0, assistantHistory.length - 12);
-
     if (assistantInput) assistantInput.disabled = true;
     if (assistantSubmitBtn) assistantSubmitBtn.disabled = true;
     if (clearAssistantBtn) clearAssistantBtn.disabled = true;
     if (assistantAccessStatus) assistantAccessStatus.textContent = "Thinking…";
     const pendingMessage = addAssistantMessage("Thinking…", "assistant-reply", "✨ Fusion AI");
 
-    let answer = "";
-    let engineUsed = "✨ Fusion Hybrid";
-
+    let answer = "", engineUsed = "✨ Fusion Hybrid";
     try {
       if (isLiveMode() && firebaseAuth?.currentUser && firebaseApp) {
         try {
           const askAssistant = fb.httpsCallable(fb.getFunctions(firebaseApp), "askAssistant");
           const result = await askAssistant({ messages: assistantHistory, mode: selectedMode });
           const cloudText = typeof result.data?.text === "string" ? result.data.text.trim() : "";
-          if (cloudText) {
-            answer = cloudText;
-            engineUsed = "☁️ Cloud Fusion AI";
-          }
+          if (cloudText) { answer = cloudText; engineUsed = "☁️ Cloud Fusion AI"; }
         } catch {}
       }
-
-      if (!answer) {
-        answer = await buildFusionLocalReply(question, selectedMode, assistantHistory);
-      }
-
+      if (!answer) answer = await buildFusionLocalReply(question, selectedMode, assistantHistory);
       pendingMessage?.remove();
       addAssistantMessage(answer, "assistant-reply", engineUsed);
       assistantHistory.push({ role: "assistant", content: answer });
@@ -4297,8 +3242,7 @@ function setupAssistant() {
       if (assistantAccessStatus) assistantAccessStatus.textContent = `Answered via ${engineUsed}. Ask a follow-up anytime!`;
       if (assistantInput) assistantInput.value = "";
     } catch {
-      assistantHistory.pop();
-      pendingMessage?.remove();
+      assistantHistory.pop(); pendingMessage?.remove();
       addAssistantMessage("Something went wrong generating a response. Please try again.", "assistant-error");
     } finally {
       assistantRequestInProgress = false;
@@ -4317,48 +3261,46 @@ function setupAssistant() {
     }
   });
 }
+
 /* -----------------------------------------------------
  * 17. BOOTSTRAP APP
  * ----------------------------------------------------- */
 document.addEventListener("DOMContentLoaded", async () => {
   setupThemesAndSnow();
+  setupSiteFavicon();
+
+  // Auto-open collapsed <details> sections when clicking navbar or sidebar links
+  document.querySelectorAll('.nav-links a[href^="#"], #sidebar a[href^="#"]').forEach(link => {
+    link.addEventListener("click", () => {
+      const targetId = link.getAttribute("href")?.slice(1);
+      const target = targetId ? document.getElementById(targetId) : null;
+      const detailsEl = target?.closest("details") || (target?.tagName === "DETAILS" ? target : null);
+      if (detailsEl) detailsEl.open = true;
+    });
+  });
 
   refreshOnlineMemberCount();
-  window.addEventListener("storage", event => {
-    if (!event.key || event.key.startsWith(ONLINE_PRESENCE_PREFIX)) refreshOnlineMemberCount();
-  });
-  window.addEventListener("pagehide", () => {
-    safeStorage.removeItem(`${ONLINE_PRESENCE_PREFIX}${onlinePresenceSessionId}`);
-    refreshOnlineMemberCount();
-  });
+  window.addEventListener("storage", event => { if (!event.key || event.key.startsWith(ONLINE_PRESENCE_PREFIX)) refreshOnlineMemberCount(); });
+  window.addEventListener("pagehide", () => { safeStorage.removeItem(`${ONLINE_PRESENCE_PREFIX}${onlinePresenceSessionId}`); refreshOnlineMemberCount(); });
   window.addEventListener("pageshow", () => updateOnlinePresence(getActiveUser()));
   setInterval(() => updateOnlinePresence(getActiveUser()), 25000);
   setupPublicProfileModal();
 
-  // Language selector
   const langSelect = document.getElementById("languageSelect");
   const signInLanguageSelect = document.getElementById("signInLanguageSelect");
-  if (langSelect && signInLanguageSelect) {
-    signInLanguageSelect.replaceChildren(...Array.from(langSelect.options, option => option.cloneNode(true)));
-  }
+  if (langSelect && signInLanguageSelect) signInLanguageSelect.replaceChildren(...Array.from(langSelect.options, o => o.cloneNode(true)));
   const savedLanguage = safeStorage.getItem("nba_hub_language");
   const supportedLanguage = savedLanguage && translations[savedLanguage] ? savedLanguage : "en";
   langSelect?.addEventListener("change", function () { setLanguage(this.value); });
   signInLanguageSelect?.addEventListener("change", function () { setLanguage(this.value); });
 
-  // Timezone selector & clock
   const tzSelect = document.getElementById("timeZoneSelect");
   const signInTimeZoneSelect = document.getElementById("signInTimeZoneSelect");
   if (tzSelect) {
-    if (signInTimeZoneSelect) {
-      signInTimeZoneSelect.replaceChildren(...Array.from(tzSelect.options, option => option.cloneNode(true)));
-    }
+    if (signInTimeZoneSelect) signInTimeZoneSelect.replaceChildren(...Array.from(tzSelect.options, o => o.cloneNode(true)));
     const savedTimeZone = safeStorage.getItem("nba_hub_timezone");
-    if (savedTimeZone && Array.from(tzSelect.options).some(option => option.value === savedTimeZone)) {
-      tzSelect.value = savedTimeZone;
-    }
+    if (savedTimeZone && Array.from(tzSelect.options).some(o => o.value === savedTimeZone)) tzSelect.value = savedTimeZone;
     if (signInTimeZoneSelect) signInTimeZoneSelect.value = tzSelect.value;
-
     const syncTimeZone = (source, companion) => {
       if (companion) companion.value = source.value;
       safeStorage.setItem("nba_hub_timezone", source.value);
@@ -4370,43 +3312,32 @@ document.addEventListener("DOMContentLoaded", async () => {
   updateTimeDisplay();
   setInterval(updateTimeDisplay, 1000);
 
-  // YouTube video player
   const youtubeForm = document.getElementById("youtubeVideoForm");
   const youtubeUrlInput = document.getElementById("youtubeVideoUrl");
   const youtubePlayer = document.getElementById("youtubeVideoPlayer");
   const youtubeStatus = document.getElementById("youtubeVideoStatus");
-
   youtubeForm?.addEventListener("submit", (e) => {
     e.preventDefault();
     const rawUrl = youtubeUrlInput?.value.trim() || "";
     let videoId = "";
     try {
       const candidate = /^[\w-]{11}$/.test(rawUrl) ? null : new URL(rawUrl.includes("://") ? rawUrl : `https://${rawUrl}`);
-      if (!candidate) {
-        videoId = rawUrl;
-      } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(candidate.hostname)) {
-        if (candidate.pathname === "/watch") videoId = candidate.searchParams.get("v") || "";
-        else videoId = candidate.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})(?:$|\/)/)?.[1] || "";
+      if (!candidate) videoId = rawUrl;
+      else if (["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(candidate.hostname)) {
+        videoId = candidate.pathname === "/watch" ? (candidate.searchParams.get("v") || "") : (candidate.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})(?:$|\/)/)?.[1] || "");
       } else if (candidate.hostname === "youtu.be" || candidate.hostname === "www.youtu.be") {
         videoId = candidate.pathname.slice(1).split("/")[0];
       }
-    } catch {
-      videoId = "";
-    }
-
+    } catch { videoId = ""; }
     if (!/^[\w-]{11}$/.test(videoId)) {
       if (youtubeStatus) youtubeStatus.textContent = "Please enter a valid YouTube video URL or 11-character video ID.";
       if (youtubePlayer) { youtubePlayer.removeAttribute("src"); youtubePlayer.hidden = true; }
       return;
     }
-    if (youtubePlayer) {
-      youtubePlayer.src = `https://www.youtube-nocookie.com/embed/${videoId}`;
-      youtubePlayer.hidden = false;
-    }
+    if (youtubePlayer) { youtubePlayer.src = `https://www.youtube-nocookie.com/embed/${videoId}`; youtubePlayer.hidden = false; }
     if (youtubeStatus) youtubeStatus.textContent = "Video loaded. Playback is provided by YouTube.";
   });
 
-  // Trivia Challenge
   const triviaQuestionBank = [
     { category: "Animals", question: "What is the largest mammal in the world?", answers: ["African elephant", "Blue whale", "Giraffe", "Hippopotamus"], correct: 1 },
     { category: "Animals", question: "What do you call a group of lions?", answers: ["A pack", "A flock", "A pride", "A herd"], correct: 2 },
@@ -4450,30 +3381,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   const triviaFeedback = document.getElementById("triviaFeedback");
   const triviaNextBtn = document.getElementById("triviaNextBtn");
   const triviaCategoryFilters = document.getElementById("triviaCategoryFilters");
-  let triviaRound = [];
-  let triviaIndex = 0;
-  let triviaPoints = 0;
-  let selectedTriviaMode = "random";
+  let triviaRound = [], triviaIndex = 0, triviaPoints = 0, selectedTriviaMode = "random";
 
   function renderTriviaCategoryFilters() {
     if (!triviaCategoryFilters) return;
-    const categories = [...new Set(triviaQuestionBank.map(item => item.category))].sort();
-    const options = [
-      { value: "random", label: "🎲 Random Category" },
-      { value: "all", label: "🌎 Mixed Topics" },
-      ...categories.map(category => ({ value: category, label: category }))
-    ];
+    const categories = [...new Set(triviaQuestionBank.map(i => i.category))].sort();
+    const options = [{ value: "random", label: "🎲 Random Category" }, { value: "all", label: "🌎 Mixed Topics" }, ...categories.map(c => ({ value: c, label: c }))];
     triviaCategoryFilters.replaceChildren();
     options.forEach(({ value, label }) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "trivia-category-btn";
-      button.textContent = label;
-      button.dataset.category = value;
-      button.setAttribute("aria-pressed", String(value === selectedTriviaMode));
-      if (value === selectedTriviaMode) button.classList.add("active");
-      button.addEventListener("click", () => startTriviaRound(value));
-      triviaCategoryFilters.append(button);
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "trivia-category-btn"; btn.textContent = label;
+      btn.dataset.category = value; btn.setAttribute("aria-pressed", String(value === selectedTriviaMode));
+      if (value === selectedTriviaMode) btn.classList.add("active");
+      btn.addEventListener("click", () => startTriviaRound(value));
+      triviaCategoryFilters.append(btn);
     });
   }
 
@@ -4485,15 +3406,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     triviaScore.textContent = `Score: ${triviaPoints}`;
     triviaQuestion.textContent = current.question;
     triviaFeedback.textContent = "Choose an answer to see if you're right.";
-    triviaNextBtn.hidden = true;
-    triviaNextBtn.textContent = "Next Question";
+    triviaNextBtn.hidden = true; triviaNextBtn.textContent = "Next Question";
     triviaAnswers.replaceChildren();
-
     current.answers.forEach((answer, answerIndex) => {
       const option = document.createElement("button");
-      option.type = "button";
-      option.className = "trivia-answer-btn";
-      option.textContent = answer;
+      option.type = "button"; option.className = "trivia-answer-btn"; option.textContent = answer;
       option.addEventListener("click", () => {
         const isCorrect = answerIndex === current.correct;
         if (isCorrect) triviaPoints += 1;
@@ -4513,20 +3430,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function startTriviaRound(mode = selectedTriviaMode) {
     selectedTriviaMode = mode;
-    const categories = [...new Set(triviaQuestionBank.map(item => item.category))];
+    const categories = [...new Set(triviaQuestionBank.map(i => i.category))];
     const chosenCategory = mode === "random" ? categories[Math.floor(Math.random() * categories.length)] : mode;
-    const pool = mode === "all" ? [...triviaQuestionBank] : triviaQuestionBank.filter(item => item.category === chosenCategory);
+    const pool = mode === "all" ? [...triviaQuestionBank] : triviaQuestionBank.filter(i => i.category === chosenCategory);
     triviaRound = pool.sort(() => Math.random() - 0.5).slice(0, Math.min(10, pool.length));
-    triviaIndex = 0;
-    triviaPoints = 0;
-    renderTriviaCategoryFilters();
-    showTriviaQuestion();
+    triviaIndex = 0; triviaPoints = 0;
+    renderTriviaCategoryFilters(); showTriviaQuestion();
   }
-
-  triviaNextBtn?.addEventListener("click", () => {
-    if (triviaIndex === triviaRound.length - 1) startTriviaRound();
-    else { triviaIndex += 1; showTriviaQuestion(); }
-  });
+  triviaNextBtn?.addEventListener("click", () => { if (triviaIndex === triviaRound.length - 1) startTriviaRound(); else { triviaIndex += 1; showTriviaQuestion(); } });
   startTriviaRound();
 
   setupAssistant();
@@ -4535,7 +3446,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.preventDefault();
     const form = e.currentTarget;
     if (!(form instanceof HTMLFormElement) || !form.reportValidity()) return;
-
     const name = document.getElementById("helpName")?.value.trim() || "";
     const email = document.getElementById("helpEmail")?.value.trim() || "";
     const topic = document.getElementById("helpTopic")?.value || "Other";
@@ -4543,60 +3453,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     const status = document.getElementById("helpRequestStatus");
     const submitButton = form.querySelector("button[type='submit']");
     if (submitButton) submitButton.disabled = true;
-    if (status) {
-      status.className = "help-request-status";
-      status.textContent = "Sending your request...";
-    }
-
+    if (status) { status.className = "help-request-status"; status.textContent = "Sending your request..."; }
     try {
       const sent = await sendDeveloperEmail({ type: "help", name, email, topic, message });
       if (status) {
         status.className = "help-request-status success";
-        status.textContent = sent
-          ? "Your request was emailed to the developer."
-          : "An email draft opened. Press Send so the developer receives it.";
+        status.textContent = sent ? "Your request was emailed to the developer." : "An email draft opened. Press Send so the developer receives it.";
       }
       form.reset();
     } catch (error) {
-      if (status) {
-        status.className = "help-request-status error";
-        status.textContent = `Could not send your request: ${error.message}`;
-      }
-    } finally {
-      if (submitButton) submitButton.disabled = false;
-    }
+      if (status) { status.className = "help-request-status error"; status.textContent = `Could not send your request: ${error.message}`; }
+    } finally { if (submitButton) submitButton.disabled = false; }
   });
 
-  // Search & player filter
   document.getElementById("searchBtn")?.addEventListener("click", executeSearch);
-  document.getElementById("searchInput")?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") executeSearch();
-  });
+  document.getElementById("searchInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") executeSearch(); });
   document.getElementById("playerSearch")?.addEventListener("input", function () {
     const queryStr = this.value.toLowerCase().trim();
-    document.querySelectorAll("#playersList li").forEach((item) => {
-      item.style.display = item.textContent.toLowerCase().includes(queryStr) ? "block" : "none";
-    });
+    document.querySelectorAll("#playersList li").forEach(item => { item.style.display = item.textContent.toLowerCase().includes(queryStr) ? "block" : "none"; });
   });
 
-  refreshRegCaptcha();
-  refreshPostCaptcha();
-  setupAuthListeners();
-  setupConfigModal();
-  setupLiveChat();
-  setupCommunityPosts();
-  setupFeedback();
-  setupAdminPanel();
-  setupJsonManager();
-  setLanguage(supportedLanguage);
-  setupMemberGrowthChart();
+  refreshRegCaptcha(); refreshPostCaptcha();
+  setupAuthListeners(); setupConfigModal(); setupLiveChat(); setupCommunityPosts(); setupFeedback(); setupAdminPanel(); setupJsonManager();
+  setLanguage(supportedLanguage); setupMemberGrowthChart();
 
   const firebaseConnected = await initFirebase();
-  if (firebaseConnected) {
-    attachLiveFirebaseAuthObserver();
-  } else {
-    refreshAuthModeBadge();
-  }
+  if (firebaseConnected) attachLiveFirebaseAuthObserver();
+  else refreshAuthModeBadge();
 
   console.log("🎄🏀 NBA Hub initialized! Mode:", getAuthMode(), "Live Firebase:", firebaseConnected);
 });
