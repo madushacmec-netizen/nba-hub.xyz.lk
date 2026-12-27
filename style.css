@@ -762,6 +762,13 @@ button.btn-danger:hover {
   display: block;
 }
 
+.auth-feedback.info {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: block;
+}
+
 /* Search Bar */
 .search-container {
   display: flex;
