@@ -3583,8 +3583,28 @@ function setupThemesAndSnow() {
 }
 
 /* -----------------------------------------------------
- * 16. FUSION AI ASSISTANT (CLOUD + HYBRID ENGINE)
+ * 16. FUSION AI ASSISTANT (CLOUD + SMART HYBRID ENGINE)
  * ----------------------------------------------------- */
+function setupSiteFavicon() {
+  const link = document.getElementById("siteFavicon");
+  if (!link) return;
+  const img = new Image();
+  img.onerror = () => {
+    const svgFallback = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#ffffff"/>
+      <rect x="4" y="6" width="20" height="52" rx="6" fill="#002D72"/>
+      <path d="M14 6h4a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6h-4z" fill="#C8102E"/>
+      <circle cx="14" cy="24" r="5" fill="#ffffff"/>
+      <path d="M11 30c4 0 7 4 7 9l-2 13h-4l1-11-3-1z" fill="#ffffff"/>
+      <circle cx="20" cy="36" r="3" fill="#ffffff"/>
+      <text x="27" y="42" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="18" fill="#002D72">HUB</text>
+    </svg>`;
+    link.type = "image/svg+xml";
+    link.href = `data:image/svg+xml,${encodeURIComponent(svgFallback)}`;
+  };
+  img.src = link.getAttribute("href") || "hub-logo.png";
+}
+
 function appendInlineFormattedText(parent, text) {
   const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
   let lastIndex = 0;
@@ -3685,7 +3705,7 @@ function safeMathEvaluate(expr) {
     .replace(/\^/g, "**")
     .trim();
 
-  if (!/^[0-9+\-*/().%\s*]+$/.test(cleaned) || cleaned.length > 100) return null;
+  if (!/^[0-9+\-*/().%\s*]+$/.test(cleaned) || cleaned.length > 120) return null;
 
   let pos = 0;
   const skipWs = () => { while (pos < cleaned.length && cleaned[pos] === " ") pos += 1; };
@@ -3762,61 +3782,252 @@ function safeMathEvaluate(expr) {
   }
 }
 
-async function fetchWikipediaSummary(queryText) {
-  const searchTerm = queryText
-    .replace(/^(?:who is|who was|what is|what are|explain|tell me about|define|how does|how do|history of)\s+/i, "")
-    .replace(/[?!.]+$/, "")
+function solveWordMath(question) {
+  const q = question.trim();
+
+  // Percentage: "25% of 80" or "25 percent of 80"
+  const pctMatch = q.match(/(-?\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(-?\d+(?:\.\d+)?)/i);
+  if (pctMatch) {
+    const pct = Number(pctMatch[1]);
+    const base = Number(pctMatch[2]);
+    const ans = Number(((pct / 100) * base).toFixed(6));
+    return { expr: `${pct}% × ${base}`, ans };
+  }
+
+  // Square root: "square root of 144" or "sqrt(144)"
+  const sqrtMatch = q.match(/(?:square\s+root\s+of|sqrt\s*\(?\s*)(-?\d+(?:\.\d+)?)\s*\)?/i);
+  if (sqrtMatch) {
+    const num = Number(sqrtMatch[1]);
+    if (num < 0) return { expr: `√(${num})`, ans: `${Number(Math.sqrt(-num).toFixed(6))}i (imaginary)` };
+    return { expr: `√${num}`, ans: Number(Math.sqrt(num).toFixed(6)) };
+  }
+
+  // Normalize spoken math: "what is 12 times 8", "100 divided by 4", etc.
+  const normalized = q
+    .replace(/^(?:please\s+)?(?:can you\s+)?(?:calculate|compute|evaluate|solve|what(?:'s| is)|how much is)\s+/i, "")
+    .replace(/\bmultiplied by\b|\btimes\b/gi, "*")
+    .replace(/\bdivided by\b|\bover\b/gi, "/")
+    .replace(/\bplus\b|\band\b/gi, "+")
+    .replace(/\bminus\b|\bsubtract\b/gi, "-")
+    .replace(/\bto the power of\b/gi, "^")
+    .replace(/\bsquared\b/gi, "^2")
+    .replace(/\bcubed\b/gi, "^3")
+    .replace(/[?=]+$/g, "")
     .trim();
-  if (!searchTerm || searchTerm.length < 2) return null;
 
-  try {
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchTerm)}&srlimit=1&format=json&origin=*`;
-    const searchRes = await fetch(searchUrl, { signal: AbortSignal.timeout(4500) });
-    if (!searchRes.ok) return null;
-    const searchJson = await searchRes.json();
-    const firstHit = searchJson?.query?.search?.[0];
-    if (!firstHit?.title) return null;
+  const val = safeMathEvaluate(normalized);
+  if (val !== null) return { expr: normalized, ans: val };
+  return null;
+}
 
-    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(firstHit.title)}`;
-    const summaryRes = await fetch(summaryUrl, { signal: AbortSignal.timeout(4500) });
-    if (!summaryRes.ok) return null;
-    const summaryJson = await summaryRes.json();
-    if (!summaryJson?.extract) return null;
-    return {
-      title: summaryJson.title,
-      description: summaryJson.description || "",
-      extract: summaryJson.extract,
-      url: summaryJson.content_urls?.desktop?.page || ""
-    };
-  } catch {
+function makeTimeoutSignal(ms) {
+  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+    ? AbortSignal.timeout(ms)
+    : undefined;
+}
+
+function extractCleanTopics(queryText) {
+  const rawClean = queryText.replace(/[?!.]+$/g, "").trim();
+  const stripped = rawClean
+    .replace(/^(?:please\s+)?(?:can you|could you|would you|do you know|tell me|explain|define|describe|give me)\s+/i, "")
+    .replace(/^(?:about|how|why|when|where|who|what)\s+(?:is|are|was|were|did|does|do|can|could|would|should|many|much|tall|fast|far|old|long|big|heavy)?\s*/i, "")
+    .replace(/^(?:what's|who's|where's|when's|why's|how's)\s+/i, "")
+    .replace(/^(?:the\s+)?(?:meaning|definition|history|height|age|capital|population|speed|size)\s+of\s+/i, "")
+    .trim();
+
+  const candidates = [];
+  if (stripped && stripped.length >= 2) candidates.push(stripped);
+  if (rawClean && rawClean.toLowerCase() !== stripped.toLowerCase()) candidates.push(rawClean);
+  return candidates;
+}
+
+function pickDirectSentence(question, extract) {
+  const sentences = extract.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+  if (sentences.length <= 1) return { direct: sentences[0] || extract, rest: [] };
+
+  const qLower = question.toLowerCase();
+  const stopWords = new Set(["what", "when", "where", "which", "who", "whom", "whose", "why", "how", "is", "are", "was", "were", "the", "a", "an", "in", "on", "at", "of", "to", "for", "and", "or", "do", "does", "did", "can", "you", "tell", "me", "about", "much", "many"]);
+  const qWords = qLower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+
+  let bestIndex = 0;
+  let bestScore = -1;
+
+  sentences.forEach((sentence, idx) => {
+    const sLower = sentence.toLowerCase();
+    let score = idx === 0 ? 1.5 : 0;
+    for (const w of qWords) {
+      if (sLower.includes(w)) score += 2;
+    }
+    if (/\b(?:when|year|date)\b/.test(qLower) && /\b\d{4}\b/.test(sentence)) score += 3;
+    if (/\b(?:tall|height|high)\b/.test(qLower) && /\b(?:m|meters|metres|ft|feet|cm|tall|height|elevation)\b/i.test(sentence)) score += 3.5;
+    if (/\b(?:fast|speed)\b/.test(qLower) && /\b(?:km\/h|mph|speed|fast)\b/i.test(sentence)) score += 3.5;
+    if (/\b(?:born|birthday|age|old)\b/.test(qLower) && /\b(?:born|\d{4}|age)\b/i.test(sentence)) score += 3.5;
+    if (/\b(?:because|why)\b/.test(qLower) && /\b(?:because|due to|caused by|result of|since)\b/i.test(sentence)) score += 3;
+    if (/\b(?:capital)\b/.test(qLower) && /\b(?:capital)\b/i.test(sentence)) score += 3.5;
+    if (/\b(?:invented|created|founded|discovered)\b/.test(qLower) && /\b(?:invented|created|founded|discovered|established)\b/i.test(sentence)) score += 3.5;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIndex = idx;
+    }
+  });
+
+  const direct = sentences[bestIndex];
+  const rest = sentences.filter((_, idx) => idx !== bestIndex).slice(0, 3);
+  return { direct, rest };
+}
+
+async function fetchWikipediaSummary(queryText) {
+  const candidates = extractCleanTopics(queryText);
+  if (!candidates.length) return null;
+
+  for (const term of candidates) {
+    try {
+      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(term)}&srlimit=5&utf8=1&format=json&origin=*`;
+      const searchRes = await fetch(searchUrl, { signal: makeTimeoutSignal(5500) });
+      if (!searchRes.ok) continue;
+      const searchJson = await searchRes.json();
+      const hits = searchJson?.query?.search || [];
+      if (!hits.length) continue;
+
+      const filteredHits = hits.filter(
+        h => !/\(disambiguation\)/i.test(h.title) && !/may refer to:/i.test(h.snippet || "")
+      );
+      const pickedTitles = (filteredHits.length ? filteredHits : hits).slice(0, 3).map(h => h.title);
+
+      const extractUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info|pageprops&exintro=1&explaintext=1&inprop=url&redirects=1&titles=${encodeURIComponent(pickedTitles.join("|"))}&format=json&origin=*`;
+      const extractRes = await fetch(extractUrl, { signal: makeTimeoutSignal(5500) });
+      if (!extractRes.ok) continue;
+      const extractJson = await extractRes.json();
+      const pages = Object.values(extractJson?.query?.pages || {});
+
+      const validPage = pages.find(p => p && !p.missing && p.extract && p.pageprops?.disambiguation === undefined)
+        || pages.find(p => p && !p.missing && p.extract);
+
+      if (validPage?.extract) {
+        return {
+          title: validPage.title,
+          extract: validPage.extract.trim(),
+          url: validPage.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(validPage.title.replace(/\s+/g, "_"))}`
+        };
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function getBasketballCoachingAnswer(lower) {
+  if (/shoot|shooting|jumper|3.?point|three.?point|free throw|form|arc|release/i.test(lower)) {
+    return `### 🏀 Shooting Form & Range Tips\n- **BEEF Method:** **B**alance (feet shoulder-width), **E**yes on the rim, **E**lbow tucked in under the ball, **F**ollow-through (snap wrist & hold).\n- **Power From Legs:** Dip smoothly and transfer power upward from your hips and knees instead of pushing with your arms.\n- **Consistent Release:** Practice close-range form shooting (one-hand swishes from 3–5 feet) before stepping back to three-point distance.`;
+  }
+  if (/dribble|dribbling|handle|handles|crossover|ball handling/i.test(lower)) {
+    return `### 🏀 Ball-Handling & Pro Handle Tips\n- **Stay Low & Use Fingertips:** Keep your knees bent and pound the ball with your finger pads (not your palms).\n- **Eyes Up:** Practice scanning the court instead of looking down at the ball.\n- **Two-Ball & Pound Drills:** Alternate quick low-to-high pounds, crossovers, between-the-legs, and behind-the-back combos at game speed.`;
+  }
+  if (/defense|defend|steal|block|guarding/i.test(lower)) {
+    return `### 🏀 Perimeter & Team Defense Tips\n- **Stance:** Stay low in an athletic stance with active hands, sliding your feet without crossing them.\n- **Watch the Hips:** Keep your eyes on the offensive player's hips/chest rather than ball fakes.\n- **Contest Without Fouling:** Jump straight up with vertical arms near the rim and stay between your matchup and the basket.`;
+  }
+  if (/jump|vertical|dunk|athletic|conditioning|stamina/i.test(lower)) {
+    return `### 🏀 Vertical Jump & Conditioning\n- **Plyometrics:** Box jumps, squat jumps, and pogo hops build explosive fast-twitch power.\n- **Strength Base:** Bodyweight squats, lunges, calf raises, and core planks improve lift and landing stability.\n- **Recovery:** Warm up before workouts and get proper sleep and hydration so muscles grow stronger.`;
+  }
+  if (/position|point guard|shooting guard|small forward|power forward|center/i.test(lower) && /basketball|nba/i.test(lower)) {
+    return `### 🏀 The 5 Basketball Positions\n- **Point Guard (PG / 1):** Primary ball-handler and playmaker who runs the offense.\n- **Shooting Guard (SG / 2):** Perimeter scorer, shooter, and wing defender.\n- **Small Forward (SF / 3):** Versatile wing who scores, rebounds, and guards multiple spots.\n- **Power Forward (PF / 4):** Physical inside/outside forward who screens, rebounds, and stretches the floor.\n- **Center (C / 5):** Rim protector, rebounder, and paint anchor.`;
+  }
+  return null;
+}
+
+function getCodingAnswer(lower) {
+  if (!/(how to|example|code|snippet|write|create|fix|error|bug|syntax|function|script)/i.test(lower)) {
     return null;
   }
+  if (/fetch|api|async/i.test(lower)) {
+    return `### 💻 JavaScript \`fetch()\` Example\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Always check \`response.ok\` because \`fetch()\` only rejects on network failures.`;
+  }
+  if (/html|button|webpage|page/i.test(lower)) {
+    return `### 💻 Simple HTML + JS Button Example\n\`\`\`html\n<button id="myBtn">Click Me</button>\n<script>\n  document.getElementById("myBtn").addEventListener("click", () => {\n    alert("Button clicked!");\n  });\n</script>\n\`\`\``;
+  }
+  if (/python/i.test(lower)) {
+    return `### 💻 Python Quick Example\n\`\`\`python\ndef greet(name):\n    return f"Hello, {name}!"\n\nfor player in ["Curry", "Jordan", "Jokic"]:\n    print(greet(player))\n\`\`\``;
+  }
+  if (/css|center|flexbox|grid/i.test(lower)) {
+    return `### 💻 Center Anything in CSS (Flexbox)\n\`\`\`css\n.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  min-height: 100vh;\n}\n\`\`\``;
+  }
+  return null;
 }
 
 async function buildFusionLocalReply(question, mode, history) {
   const q = question.trim();
   const lower = q.toLowerCase();
 
+  if (!q) return "Please type a question and I'll do my best to answer it!";
+
+  // 1. Follow-up elaboration using previous message in history
+  if (/^(?:tell me more|continue|elaborate|why\??|more details?|explain more|what else\??)$/i.test(lower) && history.length > 1) {
+    const prevUserMsg = [...history].reverse().find((m, idx) => idx > 0 && m.role === "user");
+    if (prevUserMsg) {
+      const wikiFollow = await fetchWikipediaSummary(prevUserMsg.content);
+      if (wikiFollow) {
+        return `### 🌐 More About ${wikiFollow.title}\n${wikiFollow.extract}\n\n- **Source:** ${wikiFollow.url}`;
+      }
+    }
+  }
+
+  // 2. Date / Time / Day in user's chosen timezone
+  if (/(?:what|tell me).*(?:time|date|day|year)\b|^time\??$|^date\??$/i.test(lower)) {
+    const tz = document.getElementById("timeZoneSelect")?.value || "America/New_York";
+    const now = new Date();
+    const formatted = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    }).format(now);
+    return `### 🕒 Current Date & Time\n- **Time Zone:** ${tz.replace(/_/g, " ")}\n- **Now:** **${formatted}**`;
+  }
+
+  // 3. Fun interactive utilities (coin flip, dice roll, random number)
+  if (/flip a coin|coin flip|heads or tails/i.test(lower)) {
+    const side = Math.random() < 0.5 ? "Heads" : "Tails";
+    return `### 🪙 Coin Flip\nIt landed on **${side}**!`;
+  }
+  if (/roll a die|roll a dice|roll dice/i.test(lower)) {
+    const roll = Math.floor(Math.random() * 6) + 1;
+    return `### 🎲 Dice Roll\nYou rolled a **${roll}**!`;
+  }
+  const randRange = lower.match(/random number.*?(?:between\s+)?(\d+)\s+(?:and|to)\s+(\d+)/i);
+  if (randRange) {
+    const min = Math.min(Number(randRange[1]), Number(randRange[2]));
+    const max = Math.max(Number(randRange[1]), Number(randRange[2]));
+    const picked = Math.floor(Math.random() * (max - min + 1)) + min;
+    return `### 🎯 Random Number (${min}–${max})\nYour number is **${picked}**!`;
+  }
+
+  // 4. Basketball True Shooting Percentage (TS%)
   const tsMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:pts|points).*?(\d+(?:\.\d+)?)\s*(?:fga|field goal).*?(\d+(?:\.\d+)?)\s*(?:fta|free throw)/i);
-  if (tsMatch || (/true shooting|ts%/i.test(lower) && /\d+/.test(q))) {
+  if (tsMatch || (/true shooting|\bts%/i.test(lower) && /\d+/.test(q))) {
     if (tsMatch) {
       const pts = Number(tsMatch[1]);
       const fga = Number(tsMatch[2]);
       const fta = Number(tsMatch[3]);
       const tsa = 2 * (fga + 0.44 * fta);
       const tsPct = tsa > 0 ? ((pts / tsa) * 100).toFixed(1) : "0.0";
-      return `### 📊 True Shooting Percentage (TS%) Breakdown\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Your Inputs:** ${pts} PTS, ${fga} FGA, ${fta} FTA\n- **True Shooting Attempts:** ${(fga + 0.44 * fta).toFixed(2)}\n- **Result:** **${tsPct}% TS**\n\n*(League-average NBA TS% typically sits around 57–58%, so ${Number(tsPct) >= 60 ? "this is elite efficiency!" : "this is solid scoring efficiency."})*`;
+      return `### 📊 True Shooting Percentage (TS%) Breakdown\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Inputs:** ${pts} PTS, ${fga} FGA, ${fta} FTA\n- **Result:** **${tsPct}% TS** (${Number(tsPct) >= 60 ? "elite scoring efficiency!" : "solid scoring efficiency."})`;
     }
-    return `### 📊 True Shooting Percentage (TS%)\n**TS%** measures scoring efficiency across 2s, 3s, and free throws:\n- **Formula:** \`TS% = PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try asking: *"Calculate TS% for 30 points on 18 FGA and 6 FTA"*!`;
+    return `### 📊 True Shooting Percentage (TS%)\n- **Formula:** \`TS% = PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try: *"Calculate TS% for 30 points on 18 FGA and 6 FTA"*.`;
   }
 
-  const mathCandidate = q.replace(/^(?:calculate|compute|what is|solve|eval)\s+/i, "").replace(/[?=]+$/g, "").trim();
-  const mathResult = safeMathEvaluate(mathCandidate);
-  if (mathResult !== null) {
-    return `### 🧮 Calculation Result\n- **Expression:** \`${mathCandidate}\`\n- **Answer:** **${mathResult}**`;
+  // 5. Math & Word Math
+  const solvedMath = solveWordMath(q);
+  if (solvedMath) {
+    return `### 🧮 Answer\n- **Expression:** \`${solvedMath.expr}\`\n- **Result:** **${solvedMath.ans}**`;
   }
 
-  const unitMatch = lower.match(/(\d+(?:\.\d+)?)\s*(cm|ft|feet|kg|lbs?|pounds?|miles?|km|c|celsius|f|fahrenheit)\s+(?:to|in)\s+(cm|ft|feet|kg|lbs?|pounds?|miles?|km|c|celsius|f|fahrenheit)/i);
+  // 6. Unit conversions
+  const unitMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)\s+(?:to|in|into)\s+(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)/i);
   if (unitMatch) {
     const val = Number(unitMatch[1]);
     const from = unitMatch[2].toLowerCase();
@@ -3824,84 +4035,146 @@ async function buildFusionLocalReply(question, mode, history) {
     let converted = null;
     if ((from === "ft" || from === "feet") && to === "cm") converted = `${(val * 30.48).toFixed(2)} cm`;
     else if (from === "cm" && (to === "ft" || to === "feet")) converted = `${(val / 30.48).toFixed(2)} ft`;
-    else if (from === "kg" && to.startsWith("lb")) converted = `${(val * 2.20462).toFixed(2)} lbs`;
-    else if (from.startsWith("lb") && to === "kg") converted = `${(val / 2.20462).toFixed(2)} kg`;
+    else if ((from === "in" || from === "inches") && to === "cm") converted = `${(val * 2.54).toFixed(2)} cm`;
+    else if (from === "cm" && (to === "in" || to === "inches")) converted = `${(val / 2.54).toFixed(2)} in`;
+    else if ((from === "m" || from.startsWith("meter")) && (to === "ft" || to === "feet")) converted = `${(val * 3.28084).toFixed(2)} ft`;
+    else if ((from === "ft" || from === "feet") && (to === "m" || to.startsWith("meter"))) converted = `${(val / 3.28084).toFixed(2)} m`;
+    else if (from === "kg" && (to.startsWith("lb") || to.startsWith("pound"))) converted = `${(val * 2.20462).toFixed(2)} lbs`;
+    else if ((from.startsWith("lb") || from.startsWith("pound")) && to === "kg") converted = `${(val / 2.20462).toFixed(2)} kg`;
     else if (from.startsWith("mile") && to === "km") converted = `${(val * 1.60934).toFixed(2)} km`;
     else if (from === "km" && to.startsWith("mile")) converted = `${(val / 1.60934).toFixed(2)} miles`;
-    else if (from.startsWith("c") && to.startsWith("f")) converted = `${((val * 9) / 5 + 32).toFixed(2)} °F`;
-    else if (from.startsWith("f") && to.startsWith("c")) converted = `${(((val - 32) * 5) / 9).toFixed(2)} °C`;
+    else if (from === "mph" && to.startsWith("km")) converted = `${(val * 1.60934).toFixed(2)} km/h`;
+    else if (from.startsWith("km") && to === "mph") converted = `${(val / 1.60934).toFixed(2)} mph`;
+    else if ((from === "c" || from === "celsius") && (to === "f" || to === "fahrenheit")) converted = `${((val * 9) / 5 + 32).toFixed(2)} °F`;
+    else if ((from === "f" || from === "fahrenheit") && (to === "c" || to === "celsius")) converted = `${(((val - 32) * 5) / 9).toFixed(2)} °C`;
     if (converted) return `### 📏 Unit Conversion\n- **${val} ${from}** = **${converted}**`;
   }
 
+  // 7. Conversational / Identity / Jokes / Site & Creator Info
+  if (/^(?:hi|hello|hey|yo|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower)) {
+    return `### 🎄 Hey there! I'm NBA Hub Fusion AI\nAsk me **any** question — NBA stats, science, history, geography, math, unit conversions, coding, or basketball training tips!`;
+  }
+  if (/how are you|how's it going|how r u/i.test(lower)) {
+    return `I'm doing great and ready to help! What question can I answer for you today? 🏀`;
+  }
+  if (/thank(s| you)|thx|appreciate it/i.test(lower)) {
+    return `You're welcome! Ask me anything else whenever you're ready. 🏀`;
+  }
+  if (/who are you|what are you|what is your name|what can you do/i.test(lower)) {
+    return `### ✨ About NBA Hub Fusion AI\nI'm the built-in assistant for **NBA Hub**. I can:\n- Answer **general questions** (science, history, animals, geography, people, sports)\n- Look up **NBA teams, players, arenas, and NBA vs FIBA rules**\n- Solve **math & word problems** and convert units\n- Give **basketball drills** and **coding examples**`;
+  }
+  if (/tell me a joke|make me laugh|funny joke/i.test(lower)) {
+    const jokes = [
+      "Why was Cinderella bad at basketball? Because she always ran away from the ball! 🏀",
+      "Why are basketball players messy eaters? Because they're always dribbling!",
+      "Why couldn't the basketball team go on vacation? Because they weren't allowed to travel!"
+    ];
+    return `### 😄 Here's a Joke\n${jokes[Math.floor(Math.random() * jokes.length)]}`;
+  }
+  if (/(?:who made|who created|who built|about the dev|about dev|developer.*birthday|how old.*dev)/i.test(lower)) {
+    return `### 👑 About the NBA Hub Creator\n- **Developer:** Madusha (\`${DEV_ADMIN_EMAIL}\`), a 10-year-old basketball player (born December 31, 2016) and young software builder whose dream is to play in the NBA.\n- Scroll to the **About dev** card at the bottom to read his story and watch his shooting tips video!`;
+  }
+
+  // 8. NBA vs FIBA rules
   if (/nba.*fiba|fiba.*nba|difference.*nba.*fiba/i.test(lower)) {
-    return `### ⚖️ NBA vs. FIBA Rules Comparison\n- **Quarter Length:** NBA plays **4 × 12 minutes** (48 min total); FIBA plays **4 × 10 minutes** (40 min total).\n- **Three-Point Line:** NBA is **23 ft 9 in** (22 ft corners); FIBA is **22 ft 1.75 in** (21 ft 8 in corners).\n- **Foul Limit:** NBA allows **6 personal fouls**; FIBA allows **5 fouls**.\n- **Goaltending:** In FIBA, once the ball touches the rim, players may legally swat it away; in the NBA, touching the ball inside the cylinder is basket interference.`;
+    return `### ⚖️ NBA vs. FIBA Rules Comparison\n- **Quarter Length:** NBA plays **4 × 12 minutes** (48 min); FIBA plays **4 × 10 minutes** (40 min).\n- **Three-Point Line:** NBA is **23 ft 9 in** (22 ft corners); FIBA is **22 ft 1.75 in** (21 ft 8 in corners).\n- **Foul Limit:** NBA allows **6 personal fouls**; FIBA allows **5 fouls**.\n- **Goaltending:** In FIBA, players may swat the ball once it touches the rim; in the NBA, touching the ball inside the cylinder is basket interference.`;
   }
 
   const en = translations.en;
-  if (/compare|vs\.?|versus/i.test(lower)) {
-    const matchedTeams = en.teams.filter(t => t.split(":")[0].toLowerCase().split(" ").some(word => word.length > 3 && lower.includes(word)));
+
+  // 9. NBA-specific direct Q&A (only answers directly when it matches what was asked; otherwise lets Wikipedia handle deeper questions!)
+  const isSpecificFactQuestion = /\b(?:tall|height|weight|born|birthday|age|old|wife|kids|college|school|salary|net worth|drafted|number|jersey|shoe|stats|ppg|career)\b/i.test(lower);
+
+  if (!isSpecificFactQuestion) {
+    // Specific arena / home court question
+    if (/\b(?:arena|stadium|court|where do .* play|home)\b/i.test(lower)) {
+      const arenaHits = en.arenas.filter(a => {
+        const team = a.text.split(":")[0].toLowerCase();
+        return team.split(" ").some(w => w.length > 3 && lower.includes(w));
+      });
+      if (arenaHits.length) {
+        return `### 🏟️ NBA Arena Answer\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}`;
+      }
+    }
+
+    // Specific championship count question
+    if (/\b(?:how many (?:championships|rings|titles)|championships.*have)\b/i.test(lower)) {
+      const teamHit = en.teams.find(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
+      if (teamHit) return `### 🏆 Championship Info\n${teamHit}`;
+      const playerHit = en.players.find(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
+      if (playerHit) return `### 🏆 Player Career Info\n${playerHit}`;
+    }
+
+    // 2026 Hub championship / MVP lore
+    if (/2026.*(?:champion|mvp|finals|winner)|who won.*2026/i.test(lower)) {
+      return `### 🏆 2026 NBA Hub Season Highlights\n- **2026 NBA Champions (Hub Edition):** New York Knicks\n- **2026 Finals MVP:** Jalen Brunson\n- Check **Today's NBA News (2026)** and **Latest League News** above for all 2026 storylines.`;
+    }
+  }
+
+  // Compare two NBA teams or players OR compare any two general topics via Wikipedia
+  const vsMatch = q.match(/(?:compare\s+)?(.+?)\s+(?:vs\.?|versus|and|compared to)\s+(.+)/i);
+  if (/compare|vs\.?|versus|difference between/i.test(lower) && vsMatch) {
+    const matchedTeams = en.teams.filter(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
     if (matchedTeams.length >= 2) {
       return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}`;
     }
-    const matchedPlayers = en.players.filter(p => p.split(" - ")[0].toLowerCase().split(" ").some(word => word.length > 3 && lower.includes(word)));
+    const matchedPlayers = en.players.filter(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
     if (matchedPlayers.length >= 2) {
-      return `### ⭐ Player & Legend Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
+      return `### ⭐ Player Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
     }
-  }
-
-  const keywords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["what", "when", "where", "which", "about", "tell", "many", "does", "have", "with", "from", "this", "that", "your", "team", "player", "nba"].includes(w));
-  if (keywords.length > 0 && (mode === "nba" || /nba|celtics|lakers|warriors|knicks|bulls|heat|bucks|spurs|nuggets|mavericks|curry|lebron|jordan|kobe|jokic|luka|wembanyama|arena|championship|news/i.test(lower))) {
-    const teamHits = en.teams.filter(t => keywords.some(k => t.toLowerCase().includes(k)));
-    const playerHits = en.players.filter(p => keywords.some(k => p.toLowerCase().includes(k)));
-    const arenaHits = en.arenas.filter(a => keywords.some(k => a.text.toLowerCase().includes(k)));
-    const newsHits = [...en.todayNews, ...en.news].filter(n => keywords.some(k => n.toLowerCase().includes(k)));
-    if (teamHits.length || playerHits.length || arenaHits.length || newsHits.length) {
-      const parts = [];
-      if (playerHits.length) parts.push(`#### ⭐ Players & Legends\n${playerHits.slice(0, 4).map(p => `- ${p}`).join("\n")}`);
-      if (teamHits.length) parts.push(`#### 🛡️ Franchises\n${teamHits.slice(0, 4).map(t => `- ${t}`).join("\n")}`);
-      if (arenaHits.length) parts.push(`#### 🏟️ Arenas\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}`);
-      if (newsHits.length) parts.push(`#### 📰 2026 Headlines\n${newsHits.slice(0, 3).map(n => `- ${n}`).join("\n")}`);
-      return parts.join("\n\n");
-    }
-  }
-
-  if (/javascript|fetch|html|css|python|code|function|async|await|loop|array|firebase/i.test(lower)) {
-    if (/fetch|api|async/i.test(lower)) {
-      return `### 💻 Clean JavaScript \`fetch()\` Pattern\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Always check \`response.ok\` because \`fetch()\` only rejects on network errors.`;
-    }
-    return `### 💻 Developer Helper\nI can help with JavaScript, HTML, CSS, Firebase Firestore/Auth rules, and algorithms. Try asking for a code snippet like *"Show me a JavaScript fetch example"*!`;
-  }
-
-  if (/^(hi|hello|hey|merry christmas|happy holidays|good morning|good evening)/i.test(lower)) {
-    return `### 🎄 Merry Christmas & Welcome to NBA Hub Fusion AI!\n- Ask about any **NBA team, player, arena, or NBA vs FIBA rule**\n- Compute **math or True Shooting %**\n- Ask **science, history, geography, or coding questions**!`;
-  }
-
-  if (/tell me more|continue|elaborate|why/i.test(lower) && history.length > 1) {
-    const prevUserMsg = [...history].reverse().find((m, idx) => idx > 0 && m.role === "user");
-    if (prevUserMsg) {
-      const wikiFollow = await fetchWikipediaSummary(prevUserMsg.content);
-      if (wikiFollow) {
-        return `### 🌐 Deeper Context: ${wikiFollow.title}\n${wikiFollow.extract}${wikiFollow.url ? `\n\n- **Source:** ${wikiFollow.url}` : ""}`;
+    const leftTerm = vsMatch[1].replace(/^(?:the\s+)?(?:difference\s+between|compare)\s+/i, "").trim();
+    const rightTerm = vsMatch[2].replace(/[?!.]+$/g, "").trim();
+    if (leftTerm.length >= 2 && rightTerm.length >= 2) {
+      const [w1, w2] = await Promise.all([fetchWikipediaSummary(leftTerm), fetchWikipediaSummary(rightTerm)]);
+      if (w1 && w2) {
+        const s1 = w1.extract.split(/(?<=[.!?])\s+/)[0] || w1.extract;
+        const s2 = w2.extract.split(/(?<=[.!?])\s+/)[0] || w2.extract;
+        return `### ⚖️ ${w1.title} vs. ${w2.title}\n- **${w1.title}:** ${s1}\n- **${w2.title}:** ${s2}`;
       }
     }
   }
 
+  // 10. Basketball coaching / drills
+  const coachReply = getBasketballCoachingAnswer(lower);
+  if (coachReply) return coachReply;
+
+  // 11. Coding snippet requests
+  const codeReply = getCodingAnswer(lower);
+  if (codeReply) return codeReply;
+
+  // 12. Site navigation / help questions
+  if (/(?:how (?:do i|to)|where (?:is|can i)).*(?:sign in|register|chat|post|theme|christmas|snow|help|video|trivia)/i.test(lower)) {
+    return `### 🏀 NBA Hub Guide\n- **Sign In / Demo:** Click **⚡ 1-Click Demo Sign-In** in the Member Authentication box to try chat, posting, and profile editing right away.\n- **Themes & Snow:** Use **🎄 Theme** and **❄️ Snow** in the top bar (or open **⚙️ Settings** at the bottom).\n- **Support:** Open **🆘 Request Help** to message the developer.`;
+  }
+
+  // 13. Live Knowledge Lookup for ANY general or specific question (Wikipedia Action API)
   const wiki = await fetchWikipediaSummary(q);
   if (wiki) {
-    const sentences = wiki.extract.split(/(?<=[.!?])\s+/).filter(Boolean);
-    const lead = sentences.slice(0, mode === "quick" ? 2 : 3).join(" ");
-    const extra = sentences.slice(3, 6);
-    let reply = `### 🌐 ${wiki.title}${wiki.description ? ` — *${wiki.description}*` : ""}\n${lead}`;
-    if (extra.length && mode !== "quick") reply += `\n\n#### Key Takeaways\n${extra.map(s => `- ${s}`).join("\n")}`;
-    if (wiki.url) reply += `\n\n- **Source:** ${wiki.url}`;
+    const { direct, rest } = pickDirectSentence(q, wiki.extract);
+    let reply = `### 🌐 ${wiki.title}\n**Answer:** ${direct}`;
+    if (rest.length && mode !== "quick") {
+      reply += `\n\n#### More Details\n${rest.map(s => `- ${s}`).join("\n")}`;
+    }
+    reply += `\n\n- **Source:** ${wiki.url}`;
     return reply;
   }
 
-  if (/register|sign|profile|chat|post|video|music|theme|christmas|snow|help/i.test(lower)) {
-    return `### 🏀 NBA Hub Guide\n- **Christmas Theme & Snow:** Switch themes with **🎄 Theme** in the navbar or inside **⚙️ Settings**, and toggle snow with **❄️ Snow**.\n- **Community & Live Chat:** Click **⚡ 1-Click Demo Sign-In** (or sign in with email/Google/GitHub) to post debates, react with GIFs, and chat live.\n- **Support:** Open **🆘 Request Help** to contact the developer.`;
+  // 14. Offline / local NBA directory fallback if live lookup couldn't connect or find anything
+  const keywords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["what", "when", "where", "which", "about", "tell", "many", "does", "have", "with", "from", "this", "that", "your", "team", "player"].includes(w));
+  if (keywords.length > 0) {
+    const teamHits = en.teams.filter(t => keywords.some(k => t.toLowerCase().includes(k)));
+    const playerHits = en.players.filter(p => keywords.some(k => p.toLowerCase().includes(k)));
+    const newsHits = [...en.todayNews, ...en.news].filter(n => keywords.some(k => n.toLowerCase().includes(k)));
+    if (teamHits.length || playerHits.length || newsHits.length) {
+      const parts = [];
+      if (playerHits.length) parts.push(`#### ⭐ Players\n${playerHits.slice(0, 3).map(p => `- ${p}`).join("\n")}`);
+      if (teamHits.length) parts.push(`#### 🛡️ Teams\n${teamHits.slice(0, 3).map(t => `- ${t}`).join("\n")}`);
+      if (newsHits.length) parts.push(`#### 📰 Headlines\n${newsHits.slice(0, 2).map(n => `- ${n}`).join("\n")}`);
+      return parts.join("\n\n");
+    }
   }
 
-  return `### ✨ Fusion AI Assistant\nI couldn't find an exact match for **"${q}"** locally or in live encyclopedic search.\n- Try asking a direct question like *"What is quantum computing?"*, *"Who is Nikola Jokic?"*, or *"Calculate 42 * 18"*.`;
+  return `### ✨ Fusion AI\nI couldn't reach a live answer for **"${q}"** right now.\n- Make sure you're connected to the internet for general-knowledge questions, or try rephrasing (for example: *"Who is Nikola Jokic?"*, *"Why is the sky blue?"*, or *"25% of 80"*).`;
 }
 
 function setupAssistant() {
@@ -3969,7 +4242,7 @@ function setupAssistant() {
     if (assistantRequestInProgress || !assistantConversation) return;
     assistantHistory.length = 0;
     assistantConversation.replaceChildren();
-    addAssistantMessage("**New chat started!** Ask anything — NBA, math, coding, or world facts.", "assistant-reply", "✨ Fusion AI");
+    addAssistantMessage("**New chat started!** Ask anything — NBA, math, science, history, coding, or everyday questions.", "assistant-reply", "✨ Fusion AI");
     if (assistantInput) assistantInput.value = "";
     if (assistantAccessStatus) assistantAccessStatus.textContent = "New conversation ready.";
     assistantInput?.focus();
@@ -4040,7 +4313,6 @@ function setupAssistant() {
     }
   });
 }
-
 /* -----------------------------------------------------
  * 17. BOOTSTRAP APP
  * ----------------------------------------------------- */
