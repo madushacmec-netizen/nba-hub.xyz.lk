@@ -7,7 +7,7 @@ export const firebaseConfig = {
   authDomain: "nba-hub-chess-com-4dcab.firebaseapp.com",
   databaseURL: "https://nba-hub-chess-com-4dcab-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "nba-hub-chess-com-4dcab",
-  storageBucket: "nba-hub-chess-com-4dcab.firebasestorage.app",
+  storageBucket: "nba-hub-xyz-lk-4dcab.firebasestorage.app",
   messagingSenderId: "373306127324",
   appId: "1:373306127324:web:a1f6104ced4cf70ad11519"
 };
