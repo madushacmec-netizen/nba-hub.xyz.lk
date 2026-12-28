@@ -1,8 +1,7 @@
 /**
  * =====================================================
  * NBA HUB 2026 - MAIN JAVASCRIPT, CHRISTMAS THEME,
- * FUSION AI ASSISTANT & FIREBASE AUTHENTICATION
- * File: script.js (Works on http(s)://, file://, online & offline)
+ * EXPRESSIVE CHATGPT-STYLE FUSION AI, reCAPTCHA & FIREBASE
  * =====================================================
  */
 
@@ -56,7 +55,7 @@ function showToast(message, type = "info") {
   el.textContent = message;
   el.className = `toast-notification visible ${type}`;
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.classList.remove("visible"); }, 3600);
+  toastTimer = setTimeout(() => { el.classList.remove("visible"); }, 3800);
 }
 
 /* -----------------------------------------------------
@@ -315,9 +314,10 @@ const translations = {
 };
 
 /* -----------------------------------------------------
- * DEVELOPER & SYSTEM ADMINISTRATOR CONSTANTS
+ * DEVELOPER, REVIEW EMAIL & RECAPTCHA CONSTANTS
  * ----------------------------------------------------- */
 const DEV_ADMIN_EMAIL = "madusha.cmec@gmail.com";
+const REVIEW_RECIPIENT_EMAIL = "vihanrandiramj@gmail.com";
 
 function isDevAdmin(user) {
   if (!user || !user.email) return false;
@@ -385,39 +385,67 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
-let regCaptchaSolution = 7;
-let postCaptchaSolution = 9;
-let feedbackCaptchaSolution = 7;
+/* -----------------------------------------------------
+ * 1B. GOOGLE reCAPTCHA v2 + FALLBACK CONTROLLER
+ * ----------------------------------------------------- */
+const recaptchaWidgetIds = {};
+const captchaSolutions = { reg: 7, post: 9, feedback: 9, help: 9 };
 
-function refreshRegCaptcha() {
-  const n1 = Math.floor(Math.random() * 8) + 2;
-  const n2 = Math.floor(Math.random() * 8) + 1;
-  regCaptchaSolution = n1 + n2;
-  const qEl = document.getElementById("regCaptchaQuestion");
-  if (qEl) qEl.textContent = `${n1} + ${n2} = ?`;
-  const ansEl = document.getElementById("regCaptchaAnswer");
-  if (ansEl) ansEl.value = "";
+function getRecaptchaSiteKey() {
+  const key = window.NBA_RECAPTCHA_SITE_KEY;
+  return typeof key === "string" && key.trim() && !key.includes("YOUR_") ? key.trim() : "";
 }
 
-function refreshPostCaptcha() {
-  const n1 = Math.floor(Math.random() * 7) + 3;
-  const n2 = Math.floor(Math.random() * 6) + 2;
-  postCaptchaSolution = n1 + n2;
-  const qEl = document.getElementById("postCaptchaQuestion");
-  if (qEl) qEl.textContent = `${n1} + ${n2} = ?`;
-  const ansEl = document.getElementById("postCaptchaAnswer");
-  if (ansEl) ansEl.value = "";
-}
-
-function refreshFeedbackCaptcha() {
+function refreshCaptcha(type) {
   const n1 = Math.floor(Math.random() * 8) + 2;
   const n2 = Math.floor(Math.random() * 7) + 1;
-  feedbackCaptchaSolution = n1 + n2;
-  const qEl = document.getElementById("feedbackCaptchaQuestion");
+  captchaSolutions[type] = n1 + n2;
+  const qEl = document.getElementById(`${type}CaptchaQuestion`);
   if (qEl) qEl.textContent = `${n1} + ${n2} = ?`;
-  const ansEl = document.getElementById("feedbackCaptchaAnswer");
+  const ansEl = document.getElementById(`${type}CaptchaAnswer`);
   if (ansEl) ansEl.value = "";
+  const chkEl = document.getElementById(`${type}RobotCheck`);
+  if (chkEl) chkEl.checked = false;
+  if (typeof window.grecaptcha !== "undefined" && recaptchaWidgetIds[type] !== undefined) {
+    try { window.grecaptcha.reset(recaptchaWidgetIds[type]); } catch {}
+  }
 }
+
+function renderAllRecaptchaWidgets() {
+  const siteKey = getRecaptchaSiteKey();
+  if (!siteKey || !window.grecaptcha || typeof window.grecaptcha.render !== "function") return;
+  ["reg", "post", "feedback", "help"].forEach((type) => {
+    const slot = document.getElementById(`${type}RecaptchaWidget`);
+    const fallback = document.getElementById(`${type}FallbackCaptcha`);
+    if (!slot || recaptchaWidgetIds[type] !== undefined) return;
+    try {
+      recaptchaWidgetIds[type] = window.grecaptcha.render(slot, { sitekey: siteKey, theme: "dark" });
+      if (fallback) fallback.style.display = "none";
+    } catch {}
+  });
+}
+
+function verifyRecaptchaFor(type) {
+  const siteKey = getRecaptchaSiteKey();
+  if (siteKey && window.grecaptcha && recaptchaWidgetIds[type] !== undefined) {
+    const token = window.grecaptcha.getResponse(recaptchaWidgetIds[type]);
+    if (!token) return { ok: false, error: "Please complete the Google reCAPTCHA ('I'm not a robot') check." };
+    return { ok: true, token };
+  }
+  const robotCheck = document.getElementById(`${type}RobotCheck`);
+  const ansInput = document.getElementById(`${type}CaptchaAnswer`);
+  if (robotCheck && !robotCheck.checked) {
+    return { ok: false, error: "Please check 'I'm not a robot' and solve the security check." };
+  }
+  const val = parseInt(ansInput?.value?.trim() || "", 10);
+  if (Number.isNaN(val) || val !== captchaSolutions[type]) {
+    refreshCaptcha(type);
+    return { ok: false, error: "reCAPTCHA check failed: please solve the math security check correctly." };
+  }
+  return { ok: true, token: "" };
+}
+
+document.addEventListener("nba-recaptcha-ready", renderAllRecaptchaWidgets);
 
 /* -----------------------------------------------------
  * 2. DUAL AUTH ENGINE (DYNAMIC FIREBASE + SANDBOX FALLBACK)
@@ -434,21 +462,26 @@ function getPublicFirebaseConfig() {
 
 function getAuthMode() {
   if (window.location.protocol === "file:") return "demo";
-  const mode = safeStorage.getItem("nba_auth_mode");
-  if (mode === "demo") return "demo";
-  if (mode === "firebase") return "firebase";
+  const manualMode = safeStorage.getItem("nba_auth_mode_manual");
+  if (manualMode === "demo") return "demo";
+  if (getPublicFirebaseConfig()) return "firebase";
   const saved = safeStorage.getItem("nba_firebase_config");
-  if (!saved) return getPublicFirebaseConfig() ? "firebase" : "demo";
+  if (!saved) return "demo";
   try {
     const parsed = JSON.parse(saved);
-    if (!parsed.apiKey || parsed.apiKey.includes("Dummy") || parsed.apiKey.includes("YOUR_API_KEY")) return "demo";
+    if (!parsed.apiKey || parsed.apiKey.includes("Dummy") || parsed.apiKey.includes("YOUR_")) return "demo";
+    return "firebase";
   } catch { return "demo"; }
-  return "firebase";
 }
 
-function setAuthMode(mode) { safeStorage.setItem("nba_auth_mode", mode); }
+function setAuthMode(mode, isManual = true) {
+  safeStorage.setItem("nba_auth_mode", mode);
+  if (isManual) safeStorage.setItem("nba_auth_mode_manual", mode);
+}
 
 function getStoredFirebaseConfig() {
+  const pub = getPublicFirebaseConfig();
+  if (pub) return pub;
   try {
     const saved = safeStorage.getItem("nba_firebase_config");
     if (saved) {
@@ -456,12 +489,12 @@ function getStoredFirebaseConfig() {
       if (parsed.apiKey && parsed.projectId) return parsed;
     }
   } catch {}
-  return getPublicFirebaseConfig();
+  return null;
 }
 
 function saveFirebaseConfig(config) {
   safeStorage.setItem("nba_firebase_config", JSON.stringify(config));
-  setAuthMode("firebase");
+  setAuthMode("firebase", true);
 }
 
 let fb = null;
@@ -813,10 +846,10 @@ function getFirebaseErrorMessage(error) {
   const rawMsg = (error.message || "").toLowerCase();
   const code = (error.code || "").toLowerCase();
   if (rawMsg.includes("api-key-not-valid") || rawMsg.includes("invalid-api-key") || code.includes("api-key-not-valid") || code.includes("invalid-api-key")) {
-    return `⚠️ Firebase API Key is not configured yet! Click "⚙️ Firebase Setup" or use Instant Demo Mode.`;
+    return `⚠️ Firebase API Key is invalid or missing. Check firebase-config.js or click "⚙️ Firebase Setup".`;
   }
   if (rawMsg.includes("unauthorized-domain") || code.includes("unauthorized-domain")) {
-    return `🔒 Domain Unauthorized: Add '${window.location.hostname}' in Firebase Console > Authentication > Settings > Authorized Domains.`;
+    return `🔒 Domain Unauthorized: Add '${window.location.hostname || "localhost"}' in Firebase Console > Authentication > Settings > Authorized Domains.`;
   }
   const errorMessages = {
     "auth/email-already-in-use": "This email address is already registered. Please sign in or reset your password.",
@@ -827,12 +860,12 @@ function getFirebaseErrorMessage(error) {
     "auth/wrong-password": "Incorrect password. If you forgot your password, click 'Forgot Password'.",
     "auth/too-many-requests": "Access temporarily blocked due to many failed attempts. Please wait a moment.",
     "auth/network-request-failed": "Network error. Please check your internet connection.",
-    "auth/operation-not-allowed": "This sign-in method is not enabled in Firebase Authentication.",
+    "auth/operation-not-allowed": "Enable Google / GitHub in Firebase Console > Authentication > Sign-in method first.",
     "auth/popup-blocked": "Your browser blocked the sign-in window. Allow pop-ups and try again.",
-    "auth/operation-not-supported-in-this-environment": "This browser cannot open a pop-up. Trying redirect sign-in instead.",
+    "auth/operation-not-supported-in-this-environment": "OAuth sign-in requires http:// or https:// (host via 'firebase deploy' or local server, not file://).",
     "auth/popup-closed-by-user": "The sign-in window was closed before sign-in finished.",
     "auth/cancelled-popup-request": "A sign-in request is already in progress.",
-    "auth/account-exists-with-different-credential": "This email already uses another sign-in method.",
+    "auth/account-exists-with-different-credential": "An account already exists with this email using a different sign-in provider.",
     "auth/credential-already-in-use": "This account is already linked to another member account."
   };
   return errorMessages[code] || error.message || "Authentication failed. Code: " + (error.code || "unknown");
@@ -854,7 +887,7 @@ function showAuthMessage(text, isSuccess = false, showSwitchToDemo = false, extr
   msgEl.innerHTML = content;
   msgEl.className = isSuccess ? "success" : "error";
   msgEl.style.display = "block";
-  document.getElementById("quickSwitchToDemoBtn")?.addEventListener("click", () => { setAuthMode("demo"); window.location.reload(); });
+  document.getElementById("quickSwitchToDemoBtn")?.addEventListener("click", () => { setAuthMode("demo", true); window.location.reload(); });
   if (extraAction && extraAction.id && typeof extraAction.onClick === "function") {
     document.getElementById(extraAction.id)?.addEventListener("click", extraAction.onClick);
   }
@@ -991,7 +1024,7 @@ function executeSearch() {
 }
 
 /* -----------------------------------------------------
- * 9. UNIFIED AUTH HANDLERS
+ * 9. UNIFIED AUTH HANDLERS (GOOGLE, GITHUB, EMAIL, DEMO)
  * ----------------------------------------------------- */
 let handleAuthChangeRef = null;
 let firebaseAuthBound = false;
@@ -1027,8 +1060,13 @@ function attachLiveFirebaseAuthObserver() {
         return;
       }
       setSocialSignInStatus(`Signed in as ${credential.user.displayName || credential.user.email}.`, "success");
+      showToast(`Welcome, ${credential.user.displayName || credential.user.email}!`, "success");
     })
-    .catch((error) => { setSocialSignInStatus(getFirebaseErrorMessage(error), "error"); });
+    .catch((error) => {
+      if (error?.code && error.code !== "auth/no-auth-event") {
+        setSocialSignInStatus(getFirebaseErrorMessage(error), "error");
+      }
+    });
   fb.onAuthStateChanged(firebaseAuth, handleAuthChangeRef);
 }
 
@@ -1056,6 +1094,7 @@ function setupAuthListeners() {
     e.preventDefault(); clearAuthMessage();
     if (loginForm) loginForm.style.display = "none";
     if (registerForm) registerForm.style.display = "block";
+    renderAllRecaptchaWidgets();
   });
   document.getElementById("cancelRegisterBtn")?.addEventListener("click", (e) => {
     e.preventDefault(); clearAuthMessage();
@@ -1068,7 +1107,7 @@ function setupAuthListeners() {
 
   document.getElementById("demoSignInBtn")?.addEventListener("click", async (e) => {
     e.preventDefault(); clearAuthMessage();
-    setAuthMode("demo"); refreshAuthModeBadge();
+    setAuthMode("demo", true); refreshAuthModeBadge();
     const cred = await SandboxAuth.signInDemoFan();
     showAuthMessage(`Signed in as ${cred.user.displayName} (Sandbox Demo)!`, true);
     showToast("Signed in! You can now chat, post, vote, and edit your profile.", "success");
@@ -1076,15 +1115,37 @@ function setupAuthListeners() {
 
   const signInWithSocialProvider = async (providerType, providerName) => {
     const button = document.querySelector(`[data-social-provider="${providerName.toLowerCase()}"]`);
-    if (!isLiveMode()) {
-      setSocialSignInStatus(`Connect Firebase on http(s) and enable ${providerName} under Authentication > Sign-in method to use ${providerName} sign-in.`, "error");
-      showToast("Use email/password or 1-Click Demo Sign-In while offline/sandboxed.", "error");
+
+    if (window.location.protocol === "file:") {
+      const msg = `Google & GitHub sign-in cannot run on file://. Open your hosted Firebase URL (https://nba-hub-xyz-lk.web.app) or http://localhost, or use 1-Click Demo Sign-In.`;
+      setSocialSignInStatus(msg, "error");
+      showAuthMessage(msg, false, true);
       return;
     }
+
+    // Automatically switch back to Firebase and initialize if config exists
+    if (!isLiveMode() && getStoredFirebaseConfig()) {
+      setAuthMode("firebase", true);
+      const connected = await initFirebase();
+      if (connected) attachLiveFirebaseAuthObserver();
+    }
+
+    if (!isLiveMode()) {
+      setSocialSignInStatus(`Firebase could not connect. Check your internet connection or Firebase Config.`, "error");
+      showToast("Use 1-Click Demo Sign-In while offline.", "error");
+      return;
+    }
+
     const provider = providerType === "google" ? new fb.GoogleAuthProvider() : new fb.GithubAuthProvider();
-    if (providerType === "google") provider.setCustomParameters({ prompt: "select_account" });
+    if (providerType === "google") {
+      provider.setCustomParameters({ prompt: "select_account" });
+    } else {
+      provider.addScope("read:user");
+      provider.addScope("user:email");
+    }
+
     if (button) button.disabled = true;
-    setSocialSignInStatus(`Connecting to ${providerName}…`);
+    setSocialSignInStatus(`Opening ${providerName} sign-in…`);
     clearAuthMessage();
     try {
       const credential = await fb.signInWithPopup(firebaseAuth, provider);
@@ -1093,16 +1154,30 @@ function setupAuthListeners() {
         setSocialSignInStatus("This account is suspended and cannot sign in.", "error");
         return;
       }
-      setSocialSignInStatus(`Signed in with ${providerName} as ${credential.user.displayName || credential.user.email}.`, "success");
+      const display = credential.user.displayName || credential.user.email || `${providerName} Member`;
+      setSocialSignInStatus(`✓ Signed in with ${providerName} as ${display}.`, "success");
+      showToast(`Welcome, ${display}!`, "success");
     } catch (error) {
       let signInError = error;
-      if (error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment" || error?.code === "auth/cancelled-popup-request") {
-        setSocialSignInStatus("Popup unavailable. Redirecting to sign-in…");
-        try { await fb.signInWithRedirect(firebaseAuth, provider); return; }
-        catch (redirectError) { signInError = redirectError; }
+      if (
+        error?.code === "auth/popup-blocked"
+        || error?.code === "auth/operation-not-supported-in-this-environment"
+        || error?.code === "auth/cancelled-popup-request"
+      ) {
+        setSocialSignInStatus(`Pop-up blocked — redirecting to ${providerName} sign-in…`);
+        try {
+          await fb.signInWithRedirect(firebaseAuth, provider);
+          return;
+        } catch (redirectError) {
+          signInError = redirectError;
+        }
       }
-      setSocialSignInStatus(getFirebaseErrorMessage(signInError), "error");
-    } finally { if (button) button.disabled = false; }
+      const errMsg = getFirebaseErrorMessage(signInError);
+      setSocialSignInStatus(errMsg, "error");
+      showAuthMessage(errMsg, false);
+    } finally {
+      if (button) button.disabled = false;
+    }
   };
 
   document.getElementById("googleSignInBtn")?.addEventListener("click", () => void signInWithSocialProvider("google", "Google"));
@@ -1140,11 +1215,9 @@ function setupAuthListeners() {
     if (!document.getElementById("regAgeVerification")?.checked) return showAuthMessage("Age Verification Required: You must be 13+ years old.");
     if (!document.getElementById("regSafetyOath")?.checked) return showAuthMessage("Safety Verification Required: Please accept the safety oath.");
 
-    const captchaValue = parseInt(document.getElementById("regCaptchaAnswer")?.value.trim(), 10);
-    if (Number.isNaN(captchaValue) || captchaValue !== regCaptchaSolution) {
-      refreshRegCaptcha();
-      return showAuthMessage("Bot Verification Failed: Please solve the security math check correctly.");
-    }
+    const captchaResult = verifyRecaptchaFor("reg");
+    if (!captchaResult.ok) return showAuthMessage(captchaResult.error, false);
+
     if (password.length < 6) return showAuthMessage("Password must have at least 6 characters.");
     if (password !== confirmPassword) return showAuthMessage("Passwords do not match.");
 
@@ -1165,7 +1238,7 @@ function setupAuthListeners() {
       if (createdUser) saveUserProfileMeta(createdUser.uid, { ageVerified: true, safetyVerified: true, favoriteTeam: "All-NBA / League Fan" });
       if (regPasswordInput) regPasswordInput.value = "";
       if (regConfirmPasswordInput) regConfirmPasswordInput.value = "";
-      refreshRegCaptcha();
+      refreshCaptcha("reg");
     } catch (error) {
       const errCode = error?.code || "", errMsg = error?.message || "";
       if (errCode === "auth/email-already-in-use" || errMsg.toLowerCase().includes("already registered")) {
@@ -1182,7 +1255,7 @@ function setupAuthListeners() {
       } else {
         showAuthMessage(getFirebaseErrorMessage(error), false, errMsg.toLowerCase().includes("api-key"));
       }
-      refreshRegCaptcha();
+      refreshCaptcha("reg");
     }
   });
 
@@ -1324,10 +1397,10 @@ function setupAuthListeners() {
 
     if (assistantAccessStatus) {
       assistantAccessStatus.textContent = canUseCloudAI
-        ? "Cloud AI + Fusion Hybrid Ready — ask anything!"
-        : "Fusion Hybrid AI Ready (works in Guest, Demo & Offline modes) — ask anything!";
+        ? "Cloud ChatGPT + Expressive Fusion AI Ready — talk to me anytime! 😊"
+        : "Expressive Fusion AI Ready (ChatGPT-style feelings, reactions & live knowledge) 😊";
     }
-    if (assistantEngineBadge) assistantEngineBadge.textContent = canUseCloudAI ? "Cloud + Hybrid" : "Fusion Hybrid";
+    if (assistantEngineBadge) assistantEngineBadge.textContent = canUseCloudAI ? "Cloud + Fusion AI" : "ChatGPT-Style Hybrid";
 
     if (user) {
       updateMemberCount(user, live);
@@ -1351,7 +1424,7 @@ function setupAuthListeners() {
       const resendBtn = document.getElementById("resendVerificationBtn");
 
       if (userNameEl) userNameEl.textContent = nameToDisplay;
-      if (userEmailEl) userEmailEl.textContent = user.email || "";
+      if (userEmailEl) userEmailEl.textContent = user.email || "(GitHub private email)";
       if (userFavTeamBadge) userFavTeamBadge.textContent = "🛡️ Team: " + favTeam;
       if (userBioText) userBioText.textContent = `"${bio}"`;
       if (memberPresenceBadge) {
@@ -1467,7 +1540,7 @@ function setupConfigModal() {
   modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
 
   switchToDemoBtn?.addEventListener("click", () => {
-    setAuthMode("demo"); modal.style.display = "none"; refreshAuthModeBadge();
+    setAuthMode("demo", true); modal.style.display = "none"; refreshAuthModeBadge();
     showToast("Switched to Instant Sandbox Mode!", "success");
     if (handleAuthChangeRef) handleAuthChangeRef(SandboxAuth.getCurrentUser());
   });
@@ -1567,14 +1640,14 @@ function setupJsonManager() {
   });
 
   sampleFirebaseBtn?.addEventListener("click", () => {
-    const fallbackConfig = {
-      apiKey: "AIzaSyYOUR_REAL_API_KEY_HERE", authDomain: "nba-hub-2026.firebaseapp.com",
-      projectId: "nba-hub-2026", storageBucket: "nba-hub-2026.appspot.com",
-      messagingSenderId: "123456789012", appId: "1:123456789012:web:abcdef123456789"
+    const fallbackConfig = getPublicFirebaseConfig() || {
+      apiKey: "AIzaSyYOUR_REAL_API_KEY_HERE", authDomain: "nba-hub-xyz-lk.firebaseapp.com",
+      projectId: "nba-hub-xyz-lk", storageBucket: "nba-hub-xyz-lk.firebasestorage.app",
+      messagingSenderId: "57298218815", appId: "1:57298218815:web:53fcbbe69f9175ec542d8a"
     };
     if (textInput) textInput.value = JSON.stringify(fallbackConfig, null, 2);
     setPreview(fallbackConfig);
-    showJsonStatus("Loaded sample Firebase Config schema into editor.", true);
+    showJsonStatus("Loaded Firebase Config schema into editor.", true);
   });
 
   sampleNbaBtn?.addEventListener("click", () => {
@@ -1653,7 +1726,7 @@ function submitMemberReport(type, id, parentId = "") {
     createdAt: new Date().toLocaleString(), status: "open"
   });
   saveMemberReports(reports.slice(0, 500));
-  showToast("Report saved in this browser.", "success");
+  showToast("Report saved.", "success");
   renderAdminReports();
 }
 
@@ -2255,7 +2328,7 @@ function deleteCommunityPost(postId) {
 }
 
 /* -----------------------------------------------------
- * FEEDBACK & REVIEWS SYSTEM
+ * FEEDBACK & REVIEWS SYSTEM (DELIVERS TO vihanrandiramj@gmail.com)
  * ----------------------------------------------------- */
 function getFeedbacks() {
   try {
@@ -2292,30 +2365,65 @@ function submitFeedback(title, content, rating) {
   const feedbacks = getFeedbacks();
   feedbacks.unshift({
     id: "feedback_" + Date.now(), title: cleanTitle, content: cleanContent, rating: parseInt(rating, 10),
-    authorName: currentUser.displayName || currentUser.email.split("@")[0], authorEmail: currentUser.email,
+    authorName: currentUser.displayName || currentUser.email?.split("@")[0] || "NBA Fan",
+    authorEmail: currentUser.email || "",
     timestamp: new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
   });
   saveFeedbacks(feedbacks); renderFeedbacks(); updateAdminStats();
+
+  if (isLiveMode() && firestoreDb && firebaseAuth?.currentUser) {
+    fb.addDoc(fb.collection(firestoreDb, "reviews"), {
+      userId: firebaseAuth.currentUser.uid,
+      title: cleanTitle.slice(0, 100),
+      content: cleanContent.slice(0, 1500),
+      rating: Math.min(5, Math.max(1, parseInt(rating, 10) || 5)),
+      authorName: (currentUser.displayName || "NBA Fan").slice(0, 60),
+      recipientEmail: REVIEW_RECIPIENT_EMAIL,
+      createdAt: fb.serverTimestamp()
+    }).catch(() => {});
+  }
+}
+
+function buildEmailDetails(data) {
+  const isHelpRequest = data.type === "help";
+  const recipient = isHelpRequest ? DEV_ADMIN_EMAIL : REVIEW_RECIPIENT_EMAIL;
+  const replyEmail = isHelpRequest ? data.email : (getActiveUser()?.email || "");
+  const subject = isHelpRequest
+    ? `NBA Hub help request: ${data.topic}`
+    : `NBA Hub Review (${data.rating}/5 ★): ${String(data.title || "").replace(/[\r\n]+/g, " ")}`;
+  const body = isHelpRequest
+    ? `Name: ${data.name}\nReply email: ${replyEmail}\nTopic: ${data.topic}\n\nRequest:\n${data.message}`
+    : `Reviewer: ${getActiveUser()?.displayName || "NBA Fan"}\nReply email: ${replyEmail || "N/A"}\nRating: ${data.rating}/5 Stars\nTitle: ${data.title}\n\nReview:\n${data.content}`;
+  return { recipient, replyEmail, subject, body };
+}
+
+function getGmailWebComposeUrl(data) {
+  const { recipient, subject, body } = buildEmailDetails(data);
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 async function sendDeveloperEmail(data) {
-  if (!isLiveMode() || !firebaseApp) { openDeveloperEmailDraft(data); return false; }
+  if (!isLiveMode() || !firebaseApp) {
+    openDeveloperEmailDraft(data);
+    return false;
+  }
   const submitEmail = fb.httpsCallable(fb.getFunctions(firebaseApp), "sendSiteMessage");
-  try { await submitEmail(data); return true; }
-  catch (error) {
-    if (["functions/not-found", "functions/failed-precondition", "functions/unavailable"].includes(error.code)) { openDeveloperEmailDraft(data); return false; }
+  try {
+    await submitEmail(data);
+    return true;
+  } catch (error) {
+    if (["functions/not-found", "functions/failed-precondition", "functions/unavailable", "functions/internal"].includes(error.code)) {
+      openDeveloperEmailDraft(data);
+      return false;
+    }
     throw error;
   }
 }
 
 function openDeveloperEmailDraft(data) {
-  const isHelpRequest = data.type === "help";
-  const replyEmail = isHelpRequest ? data.email : (getActiveUser()?.email || "");
-  const subject = isHelpRequest ? `NBA Hub help request: ${data.topic}` : `NBA Hub review (${data.rating}/5): ${String(data.title || "").replace(/[\r\n]+/g, " ")}`;
-  const body = isHelpRequest
-    ? `Name: ${data.name}\nReply email: ${replyEmail}\nTopic: ${data.topic}\n\nRequest:\n${data.message}`
-    : `Reply email: ${replyEmail}\nRating: ${data.rating}/5\nTitle: ${data.title}\n\nReview:\n${data.content}`;
-  window.location.href = `mailto:${DEV_ADMIN_EMAIL}?cc=${encodeURIComponent(replyEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const { recipient, replyEmail, subject, body } = buildEmailDetails(data);
+  const ccParam = replyEmail ? `cc=${encodeURIComponent(replyEmail)}&` : "";
+  window.location.href = `mailto:${recipient}?${ccParam}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 let attachedPostImage = null;
@@ -2351,12 +2459,16 @@ function setupCommunityPosts() {
     if (val && (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:image/"))) setAttachedPostImage(val);
   });
   removeImageBtn?.addEventListener("click", () => setAttachedPostImage(null));
-  refreshPostCaptcha();
+  refreshCaptcha("post");
 
   toggleBtn?.addEventListener("click", () => {
     if (!formCard) return;
-    if (formCard.style.display === "none") { refreshPostCaptcha(); if (msgEl) msgEl.style.display = "none"; formCard.style.display = "block"; }
-    else formCard.style.display = "none";
+    if (formCard.style.display === "none") {
+      refreshCaptcha("post");
+      if (msgEl) msgEl.style.display = "none";
+      formCard.style.display = "block";
+      renderAllRecaptchaWidgets();
+    } else formCard.style.display = "none";
   });
   cancelBtn?.addEventListener("click", () => { if (formCard) formCard.style.display = "none"; setAttachedPostImage(null); });
   document.querySelectorAll(".filter-tag-btn").forEach(btn => {
@@ -2384,17 +2496,17 @@ function setupCommunityPosts() {
       if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please fill in both the title and details for your post."; msgEl.style.display = "block"; }
       return;
     }
-    const captchaVal = parseInt(document.getElementById("postCaptchaAnswer")?.value.trim(), 10);
-    if (Number.isNaN(captchaVal) || captchaVal !== postCaptchaSolution) {
-      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Bot Verification Failed: Please solve the math challenge correctly."; msgEl.style.display = "block"; }
-      refreshPostCaptcha();
+    const captchaResult = verifyRecaptchaFor("post");
+    if (!captchaResult.ok) {
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = captchaResult.error; msgEl.style.display = "block"; }
       return;
     }
     const meta = getUserProfileMeta(currentUser.uid);
     const posts = getCommunityPosts();
     posts.unshift({
       id: "post_" + Date.now(), userId: currentUser.uid, type, title, content, image: attachedPostImage || null,
-      authorName: currentUser.displayName || currentUser.email.split("@")[0], authorEmail: currentUser.email,
+      authorName: currentUser.displayName || currentUser.email?.split("@")[0] || "NBA Fan",
+      authorEmail: currentUser.email || "",
       authorTeam: meta.favoriteTeam || "All-NBA / League Fan",
       authorAvatar: meta.photoURL && meta.photoURL.length <= 4 ? meta.photoURL : (currentUser.displayName?.charAt(0) || "🏀"),
       authorPhoto: meta.photoURL || currentUser.photoURL || "", authorBio: meta.bio || "",
@@ -2406,6 +2518,7 @@ function setupCommunityPosts() {
     const titleEl = document.getElementById("postTitleInput"); if (titleEl) titleEl.value = "";
     const contentEl = document.getElementById("postContentInput"); if (contentEl) contentEl.value = "";
     setAttachedPostImage(null);
+    refreshCaptcha("post");
     setTimeout(() => { if (formCard) formCard.style.display = "none"; renderCommunityPosts(); updateAdminStats(); }, 900);
   });
   renderCommunityPosts();
@@ -2414,17 +2527,13 @@ function setupCommunityPosts() {
 function setupFeedback() {
   const submitBtn = document.getElementById("submitFeedbackBtn");
   const msgEl = document.getElementById("feedbackSubmitMsg");
-  refreshFeedbackCaptcha();
+  const gmailActionEl = document.getElementById("feedbackGmailAction");
+  refreshCaptcha("feedback");
 
   submitBtn?.addEventListener("click", async () => {
     const currentUser = getActiveUser();
     if (!currentUser) {
-      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please sign in above (or click 1-Click Demo Sign-In) to submit feedback."; msgEl.style.display = "block"; }
-      return;
-    }
-    const liveUser = isLiveMode() ? firebaseAuth?.currentUser : null;
-    if (!currentUser.email || (liveUser && !liveUser.emailVerified)) {
-      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Add and verify an account email so the developer can reply to your review."; msgEl.style.display = "block"; }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please sign in above (or click 1-Click Demo Sign-In) to submit a review."; msgEl.style.display = "block"; }
       return;
     }
     if (isUserBanned(currentUser.email) || isUserBanned(currentUser.uid)) {
@@ -2435,29 +2544,48 @@ function setupFeedback() {
     const content = document.getElementById("feedbackContentInput")?.value.trim();
     const rating = document.getElementById("feedbackRating")?.value;
     if (!title || !content) {
-      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please fill in both the title and feedback content."; msgEl.style.display = "block"; }
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Please fill in both the title and review content."; msgEl.style.display = "block"; }
       return;
     }
-    const captchaVal = parseInt(document.getElementById("feedbackCaptchaAnswer")?.value.trim(), 10);
-    if (Number.isNaN(captchaVal) || captchaVal !== feedbackCaptchaSolution) {
-      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = "Bot Verification Failed: Please solve the math challenge correctly."; msgEl.style.display = "block"; }
-      refreshFeedbackCaptcha();
+    const captchaResult = verifyRecaptchaFor("feedback");
+    if (!captchaResult.ok) {
+      if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = captchaResult.error; msgEl.style.display = "block"; }
       return;
     }
     submitBtn.disabled = true;
-    if (msgEl) { msgEl.className = "auth-feedback info"; msgEl.textContent = "Submitting your review..."; msgEl.style.display = "block"; }
+    if (gmailActionEl) { gmailActionEl.style.display = "none"; gmailActionEl.replaceChildren(); }
+    if (msgEl) { msgEl.className = "auth-feedback info"; msgEl.textContent = `Sending your review to ${REVIEW_RECIPIENT_EMAIL}...`; msgEl.style.display = "block"; }
+    const payload = {
+      type: "review",
+      recipient: REVIEW_RECIPIENT_EMAIL,
+      title,
+      content,
+      rating: Number(rating),
+      recaptchaToken: captchaResult.token
+    };
     try {
-      const sent = await sendDeveloperEmail({ type: "review", title, content, rating: Number(rating) });
+      const sent = await sendDeveloperEmail(payload);
       submitFeedback(title, content, rating);
       if (msgEl) {
         msgEl.className = "auth-feedback success";
-        msgEl.textContent = sent ? "✓ Review emailed to the developer and added to the feedback list." : "✓ Review added to the feedback list!";
+        msgEl.textContent = sent
+          ? `✓ Review emailed directly to ${REVIEW_RECIPIENT_EMAIL} and published below!`
+          : `✓ Review published below! An email draft to ${REVIEW_RECIPIENT_EMAIL} was opened — or click the Gmail button below to send directly in your browser.`;
         msgEl.style.display = "block";
+      }
+      if (!sent && gmailActionEl) {
+        const gmailLink = document.createElement("a");
+        gmailLink.className = "gmail-draft-link";
+        gmailLink.href = getGmailWebComposeUrl(payload);
+        gmailLink.target = "_blank";
+        gmailLink.rel = "noopener noreferrer";
+        gmailLink.textContent = `📧 Open & Send Review in Gmail (${REVIEW_RECIPIENT_EMAIL}) ↗`;
+        gmailActionEl.replaceChildren(gmailLink);
+        gmailActionEl.style.display = "block";
       }
       document.getElementById("feedbackTitleInput").value = "";
       document.getElementById("feedbackContentInput").value = "";
-      refreshFeedbackCaptcha();
-      setTimeout(() => { if (msgEl) msgEl.style.display = "none"; }, 4000);
+      refreshCaptcha("feedback");
     } catch (error) {
       if (msgEl) { msgEl.className = "auth-feedback error"; msgEl.textContent = `Could not send your review: ${error.message}`; msgEl.style.display = "block"; }
     } finally { submitBtn.disabled = false; }
@@ -2711,7 +2839,7 @@ function setupThemesAndSnow() {
 }
 
 /* -----------------------------------------------------
- * 16. FUSION AI ASSISTANT & BROWSER TAB FAVICON
+ * 16. EXPRESSIVE CHATGPT-STYLE FUSION AI + EMOJI FEELINGS
  * ----------------------------------------------------- */
 function setupSiteFavicon() {
   const link = document.getElementById("siteFavicon");
@@ -2845,6 +2973,7 @@ function extractCleanTopics(queryText) {
   const rawClean = queryText.replace(/[?!.]+$/g, "").trim();
   const stripped = rawClean
     .replace(/^(?:please\s+)?(?:can you|could you|would you|do you know|tell me|explain|define|describe|give me)\s+/i, "")
+    .replace(/\blike i(?:'m| am)\s+\d+\b|\bin simple terms\b|\bsimply\b/gi, "")
     .replace(/^(?:about|how|why|when|where|who|what)\s+(?:is|are|was|were|did|does|do|can|could|would|should|many|much|tall|fast|far|old|long|big|heavy)?\s*/i, "")
     .replace(/^(?:what's|who's|where's|when's|why's|how's)\s+/i, "")
     .replace(/^(?:the\s+)?(?:meaning|definition|history|height|age|capital|population|speed|size)\s+of\s+/i, "")
@@ -2915,21 +3044,47 @@ async function fetchWikipediaSummary(queryText) {
   return null;
 }
 
+function detectUserEmotion(text) {
+  const lower = text.toLowerCase();
+  if (/😢|😭|💔|😞|😔|🥺|\b(?:sad|depressed|lonely|cry|crying|upset|hurt|heartbroken|tough day|bad day|rough day|down|unhappy|cheer me up)\b/i.test(lower)) {
+    return { mood: "empathetic", badge: "💙 Caring & Supportive", headerTag: "💙 Here for you", opener: "Aww, I hear you 💙 Sending you a big virtual hug! 🫂" };
+  }
+  if (/😰|😟|😨|\b(?:nervous|anxious|scared|worried|stressed|overwhelmed|afraid|give up|can't do|hard to)\b/i.test(lower)) {
+    return { mood: "encouraging", badge: "💪 Encouraging", headerTag: "💪 Got your back", opener: "Take a deep breath — you've totally got this! 💪✨" };
+  }
+  if (/😂|🤣|💀|😆|\b(?:lol|lmao|haha|hehe|rofl|funny|hilarious|joke)\b/i.test(lower)) {
+    return { mood: "laughing", badge: "😂 Laughing", headerTag: "😂 Haha!", opener: "Haha love that energy! 😂🔥" };
+  }
+  if (/🔥|🚀|🎉|🏆|🤩|\b(?:hyped|hype|excited|let's go|lets go|omg|wow|insane|crazy|goat|clutch|buzzer)\b/i.test(lower) || /!!+/.test(text)) {
+    return { mood: "excited", badge: "🔥 Hyped!", headerTag: "🔥 Fired up!", opener: "YESSS!! 🔥🏀 Love that energy — let's dive right in!" };
+  }
+  if (/😊|❤️|💖|🙌|👏|\b(?:happy|awesome|amazing|love|great|thank|thx|cool|sweet|nice)\b/i.test(lower)) {
+    return { mood: "happy", badge: "😊 Happy & Warm", headerTag: "😊 Smiling", opener: "That makes me so happy to hear! 😊✨" };
+  }
+  if (/😡|😤|🤬|\b(?:angry|mad|annoyed|hate|frustrated|unfair|terrible|worst|ignoring)\b/i.test(lower)) {
+    return { mood: "calm", badge: "🤝 Understanding", headerTag: "🤝 Listening", opener: "I totally get why that feels frustrating 🤝 Let's sort it out together." };
+  }
+  if (/\?$|^(?:why|how|what|who|when|where|explain|compare)\b/i.test(lower)) {
+    return { mood: "curious", badge: "🤔 Thoughtful", headerTag: "🤔 Great question!", opener: "Ooh, great question! 🤔💡 Here's how it breaks down:" };
+  }
+  return { mood: "warm", badge: "😊 Warm & Ready", headerTag: "✨ Fusion AI", opener: "Hey! 😊 Let's look into that together:" };
+}
+
 function getBasketballCoachingAnswer(lower) {
   if (/shoot|shooting|jumper|3.?point|three.?point|free throw|form|arc|release/i.test(lower)) {
-    return `### 🏀 Shooting Form & Range Tips\n- **BEEF Method:** **B**alance (feet shoulder-width), **E**yes on the rim, **E**lbow tucked in under the ball, **F**ollow-through (snap wrist & hold).\n- **Power From Legs:** Dip smoothly and transfer power upward from your hips and knees instead of pushing with your arms.\n- **Consistent Release:** Practice close-range form shooting (one-hand swishes from 3–5 feet) before stepping back to three-point distance.`;
+    return `### 🏀 Shooting Form & Range Blueprint\nGreat shooters are built on repeatable mechanics! Try this step-by-step:\n- **BEEF Method:** **B**alance (feet shoulder-width), **E**yes locked on the rim, **E**lbow tucked straight under the ball, **F**ollow-through (snap your wrist & hold the "cookie jar" until it drops).\n- **Power From Your Legs:** Bend your knees smoothly and transfer energy upward from your hips — never heave with just your arms.\n- **Swish Routine:** Start with **25 one-hand form shots** 3 feet from the rim before stepping out to mid-range and threes.\n\nWant me to build you a **15-minute daily shooting drill**? 🔥`;
   }
   if (/dribble|dribbling|handle|handles|crossover|ball handling/i.test(lower)) {
-    return `### 🏀 Ball-Handling & Pro Handle Tips\n- **Stay Low & Use Fingertips:** Keep your knees bent and pound the ball with your finger pads (not your palms).\n- **Eyes Up:** Practice scanning the court instead of looking down at the ball.\n- **Two-Ball & Pound Drills:** Alternate quick low-to-high pounds, crossovers, between-the-legs, and behind-the-back combos at game speed.`;
+    return `### 🏀 Pro Ball-Handling Guide\nLet's tighten up those handles! ⚡\n- **Stay Low & Use Fingertips:** Drop your hips into an athletic stance and pound the ball using your finger pads (not your palms).\n- **Eyes Up Always:** Scan the court ahead instead of looking down at the basketball.\n- **Combo Drill (5 mins):** 30s hard right-hand pounds → 30s left-hand → 60s low crossovers → 60s between-the-legs → 60s behind-the-back.\n\nAsk me for **ankle-breaker move combos** if you want the next level! 😎🏀`;
   }
   if (/defense|defend|steal|block|guarding/i.test(lower)) {
-    return `### 🏀 Perimeter & Team Defense Tips\n- **Stance:** Stay low in an athletic stance with active hands, sliding your feet without crossing them.\n- **Watch the Hips:** Keep your eyes on the offensive player's hips/chest rather than ball fakes.\n- **Contest Without Fouling:** Jump straight up with vertical arms near the rim and stay between your matchup and the basket.`;
+    return `### 🏀 Lockdown Defense Tips\nDefense wins championships! 🛡️\n- **Athletic Base:** Stay low on the balls of your feet and slide laterally without crossing your feet.\n- **Watch the Hips:** Ball handlers fake with their eyes and shoulders, but their hips never lie!\n- **Verticality:** Contest shots with straight-up arms so you avoid cheap fouls.\n\nWho's your favorite NBA defender to model your game after? 👀`;
   }
   if (/jump|vertical|dunk|athletic|conditioning|stamina/i.test(lower)) {
-    return `### 🏀 Vertical Jump & Conditioning\n- **Plyometrics:** Box jumps, squat jumps, and pogo hops build explosive fast-twitch power.\n- **Strength Base:** Bodyweight squats, lunges, calf raises, and core planks improve lift and landing stability.\n- **Recovery:** Warm up before workouts and get proper sleep and hydration so muscles grow stronger.`;
+    return `### 🏀 Vertical Jump & Conditioning Plan\nTime to add some bounce! 🚀\n- **Explosive Plyos:** Box jumps, broad jumps, and quick pogo hops (3 sets of 8–10).\n- **Leg Strength:** Squats, lunges, and single-leg calf raises build the force you push off the floor with.\n- **Recovery:** Stretch, hydrate, and get 8–9 hours of sleep — muscles grow stronger while you rest! 💪`;
   }
   if (/position|point guard|shooting guard|small forward|power forward|center/i.test(lower) && /basketball|nba/i.test(lower)) {
-    return `### 🏀 The 5 Basketball Positions\n- **Point Guard (PG / 1):** Primary ball-handler and playmaker.\n- **Shooting Guard (SG / 2):** Perimeter scorer and wing defender.\n- **Small Forward (SF / 3):** Versatile wing scorer/defender.\n- **Power Forward (PF / 4):** Inside/outside forward who screens and rebounds.\n- **Center (C / 5):** Rim protector and paint anchor.`;
+    return `### 🏀 The 5 Basketball Positions\n- **Point Guard (1):** Floor general, ball-handler, and playmaker.\n- **Shooting Guard (2):** Perimeter scorer, shooter, and wing defender.\n- **Small Forward (3):** Versatile two-way wing.\n- **Power Forward (4):** Rebounder, screener, and stretch scorer.\n- **Center (5):** Paint anchor, rim protector, and rebounder.\n\nWhich position do you play (or want to play)? 🏀`;
   }
   return null;
 }
@@ -2937,122 +3092,169 @@ function getBasketballCoachingAnswer(lower) {
 function getCodingAnswer(lower) {
   if (!/(how to|example|code|snippet|write|create|fix|error|bug|syntax|function|script)/i.test(lower)) return null;
   if (/fetch|api|async/i.test(lower)) {
-    return `### 💻 JavaScript \`fetch()\` Example\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Always check \`response.ok\` because \`fetch()\` only rejects on network failures.`;
+    return `### 💻 Clean JavaScript \`fetch()\` Pattern\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Checking \`response.ok\` catches 404/500 responses cleanly. Need an example with \`POST\` or error handling? 😊`;
   }
   if (/html|button|webpage|page/i.test(lower)) {
-    return `### 💻 Simple HTML + JS Button Example\n\`\`\`html\n<button id="myBtn">Click Me</button>\n<script>\n  document.getElementById("myBtn").addEventListener("click", () => {\n    alert("Button clicked!");\n  });\n</script>\n\`\`\``;
+    return `### 💻 Interactive HTML + JS Button\n\`\`\`html\n<button id="myBtn">Click Me 🏀</button>\n<script>\n  document.getElementById("myBtn").addEventListener("click", () => {\n    alert("Swish! Button clicked! 🔥");\n  });\n</script>\n\`\`\`\nWant me to style that button with CSS glow too? ✨`;
   }
   if (/python/i.test(lower)) {
-    return `### 💻 Python Quick Example\n\`\`\`python\ndef greet(name):\n    return f"Hello, {name}!"\n\nfor player in ["Curry", "Jordan", "Jokic"]:\n    print(greet(player))\n\`\`\``;
+    return `### 💻 Clean Python Example\n\`\`\`python\ndef greet(name):\n    return f"Hey {name}, ready to hoop? 🏀"\n\nfor player in ["Curry", "Jordan", "Jokic"]:\n    print(greet(player))\n\`\`\`\nTell me what you're building in Python and I'll help! 💻`;
   }
   if (/css|center|flexbox|grid/i.test(lower)) {
-    return `### 💻 Center Anything in CSS (Flexbox)\n\`\`\`css\n.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  min-height: 100vh;\n}\n\`\`\``;
+    return `### 💻 Center Anything in CSS (Flexbox)\n\`\`\`css\n.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  min-height: 100vh;\n}\n\`\`\`\nSuper clean and works everywhere! 🎨`;
   }
   return null;
 }
 
+const assistantMemory = { lastTopic: "", lastExtract: "", lastMood: "warm" };
+
 async function buildFusionLocalReply(question, mode, history) {
   const q = question.trim();
   const lower = q.toLowerCase();
-  if (!q) return "Please type a question and I'll do my best to answer it!";
+  const emotion = detectUserEmotion(q);
+  assistantMemory.lastMood = emotion.mood;
 
-  // 1. Follow-up elaboration
-  if (/^(?:tell me more|continue|elaborate|why\??|more details?|explain more|what else\??)$/i.test(lower) && history.length > 1) {
-    const prevUserMsg = [...history].reverse().find((m, idx) => idx > 0 && m.role === "user");
-    if (prevUserMsg) {
-      const wikiFollow = await fetchWikipediaSummary(prevUserMsg.content);
-      if (wikiFollow) return `### 🌐 More About ${wikiFollow.title}\n${wikiFollow.extract}\n\n- **Source:** ${wikiFollow.url}`;
+  const user = getActiveUser();
+  const firstName = user?.displayName ? user.displayName.split(" ")[0] : "";
+  const userMeta = user ? getUserProfileMeta(user.uid) : {};
+  const favTeam = userMeta.favoriteTeam && userMeta.favoriteTeam !== "All-NBA / League Fan" ? userMeta.favoriteTeam : "";
+
+  if (!q) return { text: "Hey! 😊 Type anything you'd like to talk about — I'm right here!", emotion };
+
+  // 1. Follow-up elaboration / simplify / summarize
+  if (/^(?:tell me more|continue|elaborate|why\??|more details?|explain more|what else\??|go on|simpler|explain simpler|summarize|tldr)$/i.test(lower) && (assistantMemory.lastTopic || history.length > 1)) {
+    const topicToUse = assistantMemory.lastTopic || [...history].reverse().find((m, idx) => idx > 0 && m.role === "user")?.content || "";
+    if (topicToUse) {
+      const wikiFollow = await fetchWikipediaSummary(topicToUse);
+      if (wikiFollow) {
+        assistantMemory.lastTopic = wikiFollow.title;
+        assistantMemory.lastExtract = wikiFollow.extract;
+        const sentences = wikiFollow.extract.split(/(?<=[.!?])\s+/).filter(Boolean);
+        if (/simpler|summarize|tldr/i.test(lower)) {
+          return { text: `${emotion.opener}\n\n### ✨ Simple Summary: ${wikiFollow.title}\n${sentences.slice(0, 2).join(" ")}\n\nDid that make it clearer, or want to explore another part of it? 😊`, emotion };
+        }
+        return { text: `Love the curiosity! 💡 Here's a deeper look at **${wikiFollow.title}**:\n\n${sentences.slice(0, 5).join(" ")}\n\n- **Source:** ${wikiFollow.url}\n\nWant me to quiz you on this or compare it with something else? 🧠`, emotion };
+      }
     }
   }
 
-  // 2. Conversational, AI-directed, & opinion questions (prevents random song/movie hits like "Fun, Fun, Fun"!)
-  if (/^(?:hi|hello|hey|yo|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower)) {
-    return `### 🎄 Hey there! I'm NBA Hub Fusion AI\nAsk me **any** question — NBA stats, science, history, geography, math, unit conversions, coding, or basketball training tips!`;
+  // 2. Emotional support / encouragement / tough day
+  if (emotion.mood === "empathetic" || /cheer me up|sad|tough day|bad day|lonely|upset/i.test(lower)) {
+    let story = `Even the greatest legends missed thousands of shots before winning championships — **Michael Jordan** was cut from his varsity team, and **Stephen Curry** was overlooked by big colleges. One tough day never defines your story! 💙`;
+    if (/story|basketball/i.test(lower) || !/math|code/i.test(lower)) {
+      return {
+        text: `${emotion.opener}\n\n${story}\n\nTake things one play at a time today:\n- Drink a glass of water and stretch your shoulders 🌿\n- Focus on just **one small win** next ✨\n- Remember: storms pass, and your comeback is always stronger than the setback 💪🏀\n\nWant to talk about what's on your mind, or want a funny joke or quick trivia game to lift your spirits? 😊`,
+        emotion
+      };
+    }
   }
+
+  if (emotion.mood === "encouraging" && /nervous|game|test|exam|try.?out|scared|worried/i.test(lower)) {
+    return {
+      text: `${emotion.opener}\n\nFeeling nervous actually means you **care** — even NBA All-Stars get butterflies before tip-off! 🦋🔥\n- **Control what you can control:** Hustle, effort, and attitude take zero luck.\n- **3 Deep Breaths:** In for 4 seconds, hold for 4, out for 4 — it resets your focus right away.\n- **Trust your practice:** Your reps already put the skill inside you. Go have fun out there! 🏀🙌`,
+      emotion
+    };
+  }
+
+  // 3. Creative writing (poems, pep talks, stories)
+  if (/(?:write|make|create|give me).*(?:poem|rap|rhyme|haiku)/i.test(lower)) {
+    if (/buzzer|3-pointer|three|basketball|game.?winner|hoops|nba/i.test(lower)) {
+      return {
+        text: `Ooh, let's drop some poetry! 🎤🔥\n\n*Three seconds left, the crowd holds its breath,*\n*Sweat on the brow, nothing left to regret.*\n*One quick crossover, step back beyond the line,*\n*Fingertips release — the arc looks divine.*\n*Nothing but net as the red buzzer cries —*\n*Hands to the sky while the arena flies!* 🏀🏆✨\n\nWant another verse or a rap version? 😎`,
+        emotion: { ...emotion, mood: "excited", badge: "🔥 Creative!", headerTag: "✍️ Poet Mode" }
+      };
+    }
+    return {
+      text: `Here's a quick creative poem for you! ✨✍️\n\n*Chasing the sunrise, one step at a time,*\n*Turning small dreams into mountains to climb.*\n*Fall seven times, rise up with a grin —*\n*Every new morning's a chance to begin!* 🌟\n\nTell me any topic and I'll write a custom poem about it! 😊`,
+      emotion
+    };
+  }
+
+  // 4. Greetings & friendly chat
+  if (/^(?:hi|hello|hey|yo|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower)) {
+    const greetingName = firstName ? `, **${firstName}**` : "";
+    const teamLine = favTeam ? ` I see you're repping the **${favTeam}** — respect! 🛡️🔥` : "";
+    return {
+      text: `Hey${greetingName}! 👋🎄😊 Happy to see you!${teamLine}\n\nWhat's the vibe today? We can talk **NBA hoops**, test a **math/coding** problem, look up **science or history**, or just chat! 🚀`,
+      emotion: { ...emotion, mood: "happy", badge: "😊 Happy & Ready", headerTag: "👋 Hey there!" }
+    };
+  }
+
   if (/\b(?:are (?:you|u)|is (?:he|it|this|the ai|nba hub))\s+(?:fun|cool|good|nice|smart|awesome|helpful|real|human|a bot|an ai)\b|\bis (?:he|it) fun\b/i.test(lower)) {
-    return `Haha, I try to be! 😄 You can ask me basketball questions, math problems, science facts, jokes, coin flips, or even test your brain in the **🧠 General Trivia Challenge**! What do you want to try?`;
+    return { text: `Haha, I definitely try to be! 😄🎉 I love celebrating big plays, laughing at jokes, and helping out however I can. Wanna test me with a tricky question or a fun riddle? 😎✨`, emotion: { mood: "playful", badge: "😎 Playful", headerTag: "😄 Haha!" } };
   }
   if (/ignoring me|not answering|why.*ignore/i.test(lower)) {
-    return `I'm definitely not ignoring you! I'm right here — ask me any question directly (for example: *"Who won the 2026 NBA championship?"*, *"25% of 80"*, or *"Why is the sky blue?"*) and I'll answer it.`;
+    return { text: `Never ignoring you! 🙌💙 I'm right here and listening — hit me with your question and I've got you!`, emotion: { mood: "warm", badge: "💙 Listening", headerTag: "🙌 Right here!" } };
   }
   if (/how are you|how's it going|how r u|how are u/i.test(lower)) {
-    return `I'm doing great and ready to help! What question can I answer for you today? 🏀`;
+    return { text: `I'm doing awesome — feeling hyped and ready to help! 😊🏀 How are *you* doing today? Everything good?`, emotion: { mood: "happy", badge: "😊 Great!", headerTag: "😊 Doing great!" } };
   }
   if (/thank(?:s| you)|thx|appreciate it/i.test(lower)) {
-    return `You're welcome! Ask me anything else whenever you're ready. 🏀`;
+    return { text: `Anytime!! 🙌😊 Always happy to help — let me know if anything else pops into your mind! 🏀✨`, emotion: { mood: "happy", badge: "😊 Glad to help!", headerTag: "🙌 You're welcome!" } };
   }
   if (/i(?:'m| am)?\s*bored|what should i do|entertain me/i.test(lower)) {
-    return `### 🏀 Cure Your Boredom on NBA Hub!\n- Play a round in **🧠 General Trivia Challenge** (32 questions across NBA, Science, Animals, Space & more)\n- Ask me to **flip a coin**, **roll a dice**, or **tell a joke**\n- Jump into **💬 Live Fan Chat** or debate who's the GOAT in **Community Posts**!`;
+    return { text: `Oh no, let's fix that boredom right now! ⚡😄 Pick one:\n- Play **🧠 General Trivia Challenge** (32 fun questions!)\n- Ask me to **flip a coin**, **roll a dice**, or **tell a joke** 🎲😂\n- Write a **hype NBA poem** together ✍️🏀\n- Debate who's the **NBA GOAT**! 🐐🔥`, emotion: { mood: "excited", badge: "🎉 Fun Mode", headerTag: "⚡ Let's have fun!" } };
   }
   if (/who are you|what are you|what is your name|what can you do/i.test(lower)) {
-    return `### ✨ About NBA Hub Fusion AI\nI'm the built-in assistant for **NBA Hub**. I can:\n- Answer **general questions** (science, history, animals, geography, people, sports)\n- Look up **NBA teams, players, arenas, and NBA vs FIBA rules**\n- Solve **math & word problems** and convert units\n- Give **basketball drills** and **coding examples**`;
+    return { text: `### ✨ Hey, I'm NBA Hub Fusion AI!\nThink of me like your friendly ChatGPT-style hoops & knowledge buddy 😊🏀\n- **Feelings & Chat:** I pick up on your mood, react with emojis, and keep up with follow-up questions!\n- **NBA & Coaching:** 30 teams, 40+ stars, NBA vs FIBA rules, drills, and stats.\n- **Everything Else:** Live factual lookup, step-by-step math, unit conversions, coding, and creative writing! 🚀`, emotion };
   }
   if (/\b(?:who is|who's)\s+(?:the\s+)?goat\b|\bbest basketball player\b/i.test(lower)) {
-    return `### 🐐 The NBA GOAT Debate\nMost fans narrow it down to:\n- **Michael Jordan:** 6–0 in the Finals, 6x Finals MVP, 5x MVP, 10 scoring titles.\n- **LeBron James:** All-time leading scorer, 4x Champion, 4x Finals MVP, 4x MVP, unmatched longevity.\n- **Kareem Abdul-Jabbar:** 6x Champion, 6x MVP, 38,387 career points.\nWho's your #1?`;
-  }
-  if (/\b(?:do you like|favorite)\s+(?:team|player|sport|basketball|color|food)\b/i.test(lower)) {
-    return `As **NBA Hub Fusion AI**, I cheer for great basketball from every team — especially clutch three-pointers and buzzer-beaters! 🏀 Who's your favorite NBA team or player?`;
-  }
-  const isOpinionMatch = lower.match(/^(?:is|are)\s+([a-z0-9\s]{2,35}?)\s+(fun|good|cool|hard|easy|worth it|awesome|popular|healthy)\b/i);
-  if (isOpinionMatch && !/\b(?:song|album|movie|book)\b/i.test(lower)) {
-    const topic = isOpinionMatch[1].trim();
-    const adj = isOpinionMatch[2].toLowerCase();
-    if (/basketball|hoops|nba/i.test(topic)) {
-      return `Yes! **Basketball** is one of the most ${adj} sports in the world — fast-paced, great cardio, and easy to practice solo or with friends. Want shooting or handle tips? 🏀`;
-    }
-    if (/coding|programming|javascript|python|html|css/i.test(topic)) {
-      return `Yes! **Coding** can be really ${adj} once you get the hang of it — it lets you build real websites, apps, and games just like this NBA Hub! 💻`;
-    }
-    return `Many people find **${topic}** really ${adj}! If you'd like facts or details about **${topic}**, ask *"Tell me about ${topic}"* and I'll look it up for you.`;
+    return { text: `### 🐐 Oh, the Ultimate Debate!!\nHonestly, it depends on what you value most 🔥:\n- **Michael Jordan:** 6–0 in the Finals, 6 Finals MVPs, 10 scoring titles — pure perfection under pressure. 👑\n- **LeBron James:** All-time scoring king, 4 rings with 3 franchises, unreal 20+ year dominance. 🚀\n- **Kareem Abdul-Jabbar:** 6 MVPs, 6 rings, and the unstoppable skyhook. 🏆\n\nI'm dying to know — who's *your* #1 GOAT? 👀🏀`, emotion: { mood: "excited", badge: "🔥 Debate Mode!", headerTag: "🐐 GOAT Talk" } };
   }
 
-  // 3. Date / Time / Day
+  // 5. Date / Time
   if (/(?:what|tell me).*(?:time|date|day|year)\b|^time\??$|^date\??$/i.test(lower)) {
     const tz = document.getElementById("timeZoneSelect")?.value || "America/New_York";
     const formatted = new Intl.DateTimeFormat("en-US", {
       timeZone: tz, weekday: "long", year: "numeric", month: "long", day: "numeric",
       hour: "2-digit", minute: "2-digit", second: "2-digit"
     }).format(new Date());
-    return `### 🕒 Current Date & Time\n- **Time Zone:** ${tz.replace(/_/g, " ")}\n- **Now:** **${formatted}**`;
+    return { text: `🕒 Right now in **${tz.replace(/_/g, " ")}**, it's **${formatted}**! Hope you're having an awesome day! 😊✨`, emotion };
   }
 
-  // 4. Interactive utilities
-  if (/flip a coin|coin flip|heads or tails/i.test(lower)) return `### 🪙 Coin Flip\nIt landed on **${Math.random() < 0.5 ? "Heads" : "Tails"}**!`;
-  if (/roll a die|roll a dice|roll dice/i.test(lower)) return `### 🎲 Dice Roll\nYou rolled a **${Math.floor(Math.random() * 6) + 1}**!`;
+  // 6. Interactive games & jokes
+  if (/flip a coin|coin flip|heads or tails/i.test(lower)) return { text: `🪙 *Flipping...* It landed on **${Math.random() < 0.5 ? "Heads" : "Tails"}**! Call it right? 😄`, emotion };
+  if (/roll a die|roll a dice|roll dice/i.test(lower)) return { text: `🎲 *Clatter!* You rolled a **${Math.floor(Math.random() * 6) + 1}**! 🔥`, emotion };
   const randRange = lower.match(/random number.*?(?:between\s+)?(\d+)\s+(?:and|to)\s+(\d+)/i);
   if (randRange) {
     const min = Math.min(Number(randRange[1]), Number(randRange[2])), max = Math.max(Number(randRange[1]), Number(randRange[2]));
-    return `### 🎯 Random Number (${min}–${max})\nYour number is **${Math.floor(Math.random() * (max - min + 1)) + min}**!`;
+    return { text: `🎯 Picking a random number between **${min}** and **${max}**... **${Math.floor(Math.random() * (max - min + 1)) + min}**! ✨`, emotion };
   }
   if (/tell me a joke|make me laugh|funny joke/i.test(lower)) {
     const jokes = [
-      "Why was Cinderella bad at basketball? Because she always ran away from the ball! 🏀",
-      "Why are basketball players messy eaters? Because they're always dribbling!",
-      "Why couldn't the basketball team go on vacation? Because they weren't allowed to travel!"
+      "Why was Cinderella bad at basketball? Because she always ran away from the ball! 😂🏀",
+      "Why are basketball players messy eaters? Because they're always dribbling! 🤣🍽️",
+      "Why couldn't the basketball team go on vacation? Because they weren't allowed to travel! 😆✈️"
     ];
-    return `### 😄 Here's a Joke\n${jokes[Math.floor(Math.random() * jokes.length)]}`;
+    return { text: `Haha okay, get ready for this one 😂👇\n\n${jokes[Math.floor(Math.random() * jokes.length)]}`, emotion: { mood: "laughing", badge: "😂 Comedy Mode", headerTag: "😂 Haha!" } };
   }
   if (/(?:who made|who created|who built|about the dev|about dev|developer.*birthday|how old.*dev)/i.test(lower)) {
-    return `### 👑 About the NBA Hub Creator\n- **Developer:** Madusha (\`${DEV_ADMIN_EMAIL}\`), a 10-year-old basketball player (born December 31, 2016) and young software builder whose dream is to play in the NBA.\n- Scroll down to **About dev** to read his story and watch his shooting tips video!`;
+    return { text: `### 👑 About the Creator\n**Madusha** (\`${DEV_ADMIN_EMAIL}\`) built NBA Hub! 🙌 He's a passionate 10-year-old basketball player (born Dec 31, 2016) and young software developer who never gave up when his first upload failed — and now dreams of playing in the NBA! 🔥🏀`, emotion };
   }
 
-  // 5. True Shooting Percentage (TS%)
+  // 7. True Shooting Percentage (TS%)
   const tsMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:pts|points).*?(\d+(?:\.\d+)?)\s*(?:fga|field goal).*?(\d+(?:\.\d+)?)\s*(?:fta|free throw)/i);
   if (tsMatch || (/true shooting|\bts%/i.test(lower) && /\d+/.test(q))) {
     if (tsMatch) {
       const pts = Number(tsMatch[1]), fga = Number(tsMatch[2]), fta = Number(tsMatch[3]);
       const tsa = 2 * (fga + 0.44 * fta);
       const tsPct = tsa > 0 ? ((pts / tsa) * 100).toFixed(1) : "0.0";
-      return `### 📊 True Shooting Percentage (TS%) Breakdown\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Inputs:** ${pts} PTS, ${fga} FGA, ${fta} FTA\n- **Result:** **${tsPct}% TS** (${Number(tsPct) >= 60 ? "elite scoring efficiency!" : "solid scoring efficiency."})`;
+      const reaction = Number(tsPct) >= 62 ? "Whoa, that is **elite** NBA efficiency! 🔥🚀" : Number(tsPct) >= 56 ? "Really solid scoring efficiency! 👏🏀" : "A bit of a tough shooting night, keep attacking the rim! 💪";
+      return {
+        text: `### 📊 True Shooting Percentage (TS%)\n${reaction}\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Your Numbers:** ${pts} PTS on ${fga} FGA & ${fta} FTA\n- **Result:** **${tsPct}% TS**`,
+        emotion: { ...emotion, mood: "excited", badge: "📊 Stats Mode", headerTag: "📊 Crunch time!" }
+      };
     }
-    return `### 📊 True Shooting Percentage (TS%)\n- **Formula:** \`TS% = PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try: *"Calculate TS% for 30 points on 18 FGA and 6 FTA"*.`;
+    return { text: `📊 **True Shooting % (TS%)** measures total scoring efficiency including 2s, 3s, and free throws!\n- **Formula:** \`PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try giving me numbers like *"30 points on 18 FGA and 6 FTA"*!`, emotion };
   }
 
-  // 6. Math & Word Math
+  // 8. Math & Word Math
   const solvedMath = solveWordMath(q);
-  if (solvedMath) return `### 🧮 Answer\n- **Expression:** \`${solvedMath.expr}\`\n- **Result:** **${solvedMath.ans}**`;
+  if (solvedMath) {
+    return { text: `🧮 Easy! Let's calculate that together:\n- **Expression:** \`${solvedMath.expr}\`\n- **Answer:** **${solvedMath.ans}** ✅\n\nGot another math problem for me? 😊`, emotion };
+  }
 
-  // 7. Unit conversions
+  // 9. Unit conversions
   const unitMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)\s+(?:to|in|into)\s+(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)/i);
   if (unitMatch) {
     const val = Number(unitMatch[1]), from = unitMatch[2].toLowerCase(), to = unitMatch[3].toLowerCase();
@@ -3071,12 +3273,15 @@ async function buildFusionLocalReply(question, mode, history) {
     else if (from.startsWith("km") && to === "mph") converted = `${(val / 1.60934).toFixed(2)} mph`;
     else if ((from === "c" || from === "celsius") && (to === "f" || to === "fahrenheit")) converted = `${((val * 9) / 5 + 32).toFixed(2)} °F`;
     else if ((from === "f" || from === "fahrenheit") && (to === "c" || to === "celsius")) converted = `${(((val - 32) * 5) / 9).toFixed(2)} °C`;
-    if (converted) return `### 📏 Unit Conversion\n- **${val} ${from}** = **${converted}**`;
+    if (converted) return { text: `📏 Quick conversion coming right up!\n- **${val} ${from}** = **${converted}** ✨`, emotion };
   }
 
-  // 8. NBA vs FIBA rules
+  // 10. NBA vs FIBA rules
   if (/nba.*fiba|fiba.*nba|difference.*nba.*fiba/i.test(lower)) {
-    return `### ⚖️ NBA vs. FIBA Rules Comparison\n- **Quarter Length:** NBA plays **4 × 12 minutes** (48 min); FIBA plays **4 × 10 minutes** (40 min).\n- **Three-Point Line:** NBA is **23 ft 9 in** (22 ft corners); FIBA is **22 ft 1.75 in** (21 ft 8 in corners).\n- **Foul Limit:** NBA allows **6 personal fouls**; FIBA allows **5 fouls**.\n- **Goaltending:** In FIBA, players may swat the ball once it touches the rim; in the NBA, touching the ball inside the cylinder is basket interference.`;
+    return {
+      text: `${emotion.opener}\n\n### ⚖️ NBA vs. FIBA Rules Breakdown\n- **Game Length:** NBA plays **4 × 12 min** (48 min), while FIBA plays **4 × 10 min** (40 min).\n- **Three-Point Line:** NBA is deeper (**23 ft 9 in**, 22 ft corners) vs. FIBA (**22 ft 1.75 in**).\n- **Foul Out Limit:** **6 fouls** in the NBA vs. **5 fouls** in FIBA.\n- **Rim Rule:** In FIBA, defenders can swat the ball as soon as it touches the rim — in the NBA that's goaltending!\n\nWhich style of basketball do you enjoy watching more? 🏀`,
+      emotion
+    };
   }
 
   const en = translations.en;
@@ -3085,26 +3290,32 @@ async function buildFusionLocalReply(question, mode, history) {
   if (!isSpecificFactQuestion) {
     if (/\b(?:arena|stadium|court|where do .* play|home)\b/i.test(lower)) {
       const arenaHits = en.arenas.filter(a => a.text.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-      if (arenaHits.length) return `### 🏟️ NBA Arena Answer\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}`;
+      if (arenaHits.length) return { text: `${emotion.opener}\n\n### 🏟️ NBA Arena Info\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}\n\nWant Google Maps directions? Check the **Arenas** section anytime! 📍`, emotion };
     }
     if (/\b(?:how many (?:championships|rings|titles)|championships.*have)\b/i.test(lower)) {
       const teamHit = en.teams.find(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-      if (teamHit) return `### 🏆 Championship Info\n${teamHit}`;
+      if (teamHit) return { text: `🏆 Here you go! **${teamHit}** 🔥`, emotion };
       const playerHit = en.players.find(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-      if (playerHit) return `### 🏆 Player Career Info\n${playerHit}`;
+      if (playerHit) return { text: `🏆 Legendary resume right here: **${playerHit}** ✨`, emotion };
     }
     if (/2026.*(?:champion|mvp|finals|winner)|who won.*2026/i.test(lower)) {
-      return `### 🏆 2026 NBA Hub Season Highlights\n- **2026 NBA Champions (Hub Edition):** New York Knicks\n- **2026 Finals MVP:** Jalen Brunson\n- Check **Today's NBA News (2026)** and **Latest League News** above for all 2026 storylines.`;
+      return { text: `🏆 **2026 NBA Hub Season Spotlight:**\n- **Champions:** New York Knicks 🎉\n- **Finals MVP:** Jalen Brunson 🔥\n\nCheck **Today's NBA News (2026)** above for all the headlines! 📰`, emotion };
     }
   }
 
-  // Compare two NBA teams/players or any two general topics
+  // 11. Comparisons (Teams, Players, or any two things)
   const vsMatch = q.match(/(?:compare\s+)?(.+?)\s+(?:vs\.?|versus|and|compared to)\s+(.+)/i);
   if (/compare|vs\.?|versus|difference between/i.test(lower) && vsMatch) {
     const matchedTeams = en.teams.filter(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-    if (matchedTeams.length >= 2) return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}`;
+    if (matchedTeams.length >= 2) {
+      assistantMemory.lastTopic = matchedTeams[0].split(":")[0];
+      return { text: `${emotion.opener}\n\n### 🏆 Head-to-Head Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}\n\nWhich squad are you riding with? 🔥🏀`, emotion };
+    }
     const matchedPlayers = en.players.filter(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-    if (matchedPlayers.length >= 2) return `### ⭐ Player Comparison\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
+    if (matchedPlayers.length >= 2) {
+      assistantMemory.lastTopic = matchedPlayers[0].split(" - ")[0];
+      return { text: `${emotion.opener}\n\n### ⭐ Player Matchup\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}\n\nWho would you take in a Game 7? 👀🔥`, emotion };
+    }
     const leftTerm = vsMatch[1].replace(/^(?:the\s+)?(?:difference\s+between|compare)\s+/i, "").trim();
     const rightTerm = vsMatch[2].replace(/[?!.]+$/g, "").trim();
     if (leftTerm.length >= 2 && rightTerm.length >= 2) {
@@ -3112,47 +3323,56 @@ async function buildFusionLocalReply(question, mode, history) {
       if (w1 && w2) {
         const s1 = w1.extract.split(/(?<=[.!?])\s+/)[0] || w1.extract;
         const s2 = w2.extract.split(/(?<=[.!?])\s+/)[0] || w2.extract;
-        return `### ⚖️ ${w1.title} vs. ${w2.title}\n- **${w1.title}:** ${s1}\n- **${w2.title}:** ${s2}`;
+        assistantMemory.lastTopic = `${w1.title} vs ${w2.title}`;
+        return { text: `${emotion.opener}\n\n### ⚖️ ${w1.title} vs. ${w2.title}\n- **${w1.title}:** ${s1}\n- **${w2.title}:** ${s2}\n\nWant me to dig deeper into either one? 😊`, emotion };
       }
     }
   }
 
+  // 12. Coaching & Coding
   const coachReply = getBasketballCoachingAnswer(lower);
-  if (coachReply) return coachReply;
+  if (coachReply) return { text: `${emotion.opener}\n\n${coachReply}`, emotion };
 
   const codeReply = getCodingAnswer(lower);
-  if (codeReply) return codeReply;
+  if (codeReply) return { text: `${emotion.opener}\n\n${codeReply}`, emotion };
 
   if (/(?:how (?:do i|to)|where (?:is|can i)).*(?:sign in|register|chat|post|theme|christmas|snow|help|video|trivia)/i.test(lower)) {
-    return `### 🏀 NBA Hub Guide\n- **Sign In / Demo:** Click **⚡ 1-Click Demo Sign-In** in the Member Authentication box.\n- **Themes & Snow:** Use **🎄 Theme** and **❄️ Snow** in the top bar (or open **⚙️ Settings** at the bottom).\n- **Support:** Open **🆘 Request Help** to message the developer.`;
+    return { text: `### 🏀 NBA Hub Quick Guide\nHappy to show you around! 😊\n- **Sign In:** Use **Continue with Google / GitHub**, email/password, or **⚡ 1-Click Demo Sign-In**.\n- **Themes & Snow:** Click **🎄 Theme** and **❄️ Snow** at the top right.\n- **Reviews & Help:** Reviews go to \`${REVIEW_RECIPIENT_EMAIL}\` and Help Requests go straight to the developer! ✉️`, emotion };
   }
 
-  // Live Wikipedia lookup for factual questions
+  // 13. Live Wikipedia Synthesis (Natural ChatGPT conversational style)
   const wiki = await fetchWikipediaSummary(q);
   if (wiki) {
+    assistantMemory.lastTopic = wiki.title;
+    assistantMemory.lastExtract = wiki.extract;
     const { direct, rest } = pickDirectSentence(q, wiki.extract);
-    let reply = `### 🌐 ${wiki.title}\n**Answer:** ${direct}`;
-    if (rest.length && mode !== "quick") reply += `\n\n#### More Details\n${rest.map(s => `- ${s}`).join("\n")}`;
-    reply += `\n\n- **Source:** ${wiki.url}`;
-    return reply;
+    let reply = `${emotion.opener}\n\n### 🌐 ${wiki.title}\n${direct}`;
+    if (rest.length && mode !== "quick") {
+      reply += `\n\n**A few cool details:**\n${rest.map(s => `- ${s}`).join("\n")}`;
+    }
+    reply += `\n\nWant me to **explain it simpler** or **tell you more** about **${wiki.title}**? 😊 *(Source: ${wiki.url})*`;
+    return { text: reply, emotion };
   }
 
-  // Offline / local NBA directory fallback
+  // 14. Local NBA fallback
   const keywords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["what", "when", "where", "which", "about", "tell", "many", "does", "have", "with", "from", "this", "that", "your", "team", "player"].includes(w));
   if (keywords.length > 0) {
     const teamHits = en.teams.filter(t => keywords.some(k => t.toLowerCase().includes(k)));
     const playerHits = en.players.filter(p => keywords.some(k => p.toLowerCase().includes(k)));
     const newsHits = [...en.todayNews, ...en.news].filter(n => keywords.some(k => n.toLowerCase().includes(k)));
     if (teamHits.length || playerHits.length || newsHits.length) {
-      const parts = [];
+      const parts = [emotion.opener];
       if (playerHits.length) parts.push(`#### ⭐ Players\n${playerHits.slice(0, 3).map(p => `- ${p}`).join("\n")}`);
       if (teamHits.length) parts.push(`#### 🛡️ Teams\n${teamHits.slice(0, 3).map(t => `- ${t}`).join("\n")}`);
       if (newsHits.length) parts.push(`#### 📰 Headlines\n${newsHits.slice(0, 2).map(n => `- ${n}`).join("\n")}`);
-      return parts.join("\n\n");
+      return { text: parts.join("\n\n"), emotion };
     }
   }
 
-  return `### ✨ Fusion AI\nI couldn't find an exact match for **"${q}"**.\n- Try asking a specific question like *"How tall is LeBron James?"*, *"Why is the sky blue?"*, *"25% of 80"*, or *"Tell me a joke"*!`;
+  return {
+    text: `Hmm, I'm scratching my head a little on **"${q}"** 🤔💭 — could you rephrase it or tell me a bit more about what you mean? You can also ask me about NBA players, math, coding, science, or just chat about how your day is going! 😊`,
+    emotion: { mood: "curious", badge: "🤔 Thinking", headerTag: "🤔 Help me out!" }
+  };
 }
 
 function setupAssistant() {
@@ -3164,10 +3384,48 @@ function setupAssistant() {
   const assistantAccessStatus = document.getElementById("assistantAccessStatus");
   const assistantModeSelect = document.getElementById("assistantModeSelect");
   const assistantEngineBadge = document.getElementById("assistantEngineBadge");
+  const assistantMoodBadge = document.getElementById("assistantMoodBadge");
   const assistantHistory = [];
   let assistantRequestInProgress = false;
+  let activeStreamToken = 0;
 
-  function addAssistantMessage(text, type, engineLabel = "") {
+  function updateMoodBadge(emotion) {
+    if (assistantMoodBadge && emotion?.badge) {
+      assistantMoodBadge.textContent = emotion.badge;
+    }
+  }
+
+  function addReactionBar(messageEl) {
+    const reactions = [
+      { emoji: "❤️", note: "Aww, thank you!! ❤️😊" },
+      { emoji: "🔥", note: "Let's gooo!! 🔥🏀" },
+      { emoji: "😂", note: "Haha glad that made you smile! 😂" },
+      { emoji: "🤯", note: "Mind blown, right?! 🤯✨" },
+      { emoji: "🙏", note: "Always here for you! 🙏💙" }
+    ];
+    const bar = document.createElement("div");
+    bar.className = "assistant-reactions-bar";
+    const noteSpan = document.createElement("span");
+    noteSpan.className = "assistant-reaction-note";
+
+    reactions.forEach(({ emoji, note }) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "assistant-reaction-btn";
+      btn.textContent = emoji;
+      btn.title = `React with ${emoji}`;
+      btn.addEventListener("click", () => {
+        bar.querySelectorAll(".assistant-reaction-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        noteSpan.textContent = note;
+      });
+      bar.append(btn);
+    });
+    bar.append(noteSpan);
+    messageEl.append(bar);
+  }
+
+  function addAssistantMessage(text, type, engineLabel = "", withReactions = false) {
     if (!assistantConversation) return null;
     const message = document.createElement("div");
     message.className = `assistant-message ${type}`;
@@ -3176,17 +3434,46 @@ function setupAssistant() {
       const label = document.createElement("span"); label.textContent = engineLabel || "✨ Fusion AI";
       const copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.className = "assistant-copy-btn"; copyBtn.textContent = "Copy";
       copyBtn.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(text); copyBtn.textContent = "✓ Copied"; setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400); }
+        const finalTxt = message.dataset.fullText || text;
+        try { await navigator.clipboard.writeText(finalTxt); copyBtn.textContent = "✓ Copied"; setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400); }
         catch { copyBtn.textContent = "Copy failed"; }
       });
       header.append(label, copyBtn);
       const content = document.createElement("div"); content.className = "assistant-msg-content";
+      message.dataset.fullText = text;
       renderSafeMarkdown(content, text);
       message.append(header, content);
-    } else message.textContent = text;
+      if (withReactions) addReactionBar(message);
+    } else {
+      message.textContent = text;
+    }
     assistantConversation.append(message);
     assistantConversation.scrollTop = assistantConversation.scrollHeight;
     return message;
+  }
+
+  async function streamReplyIntoMessage(messageEl, fullText, headerLabel) {
+    const token = ++activeStreamToken;
+    const content = messageEl.querySelector(".assistant-msg-content");
+    const headerSpan = messageEl.querySelector(".assistant-msg-header span");
+    if (headerSpan && headerLabel) headerSpan.textContent = headerLabel;
+    messageEl.dataset.fullText = fullText;
+    if (!content) return;
+
+    const words = fullText.split(/(\s+)/);
+    const stepSize = Math.max(2, Math.ceil(words.length / 45));
+    let built = "";
+    for (let i = 0; i < words.length; i += stepSize) {
+      if (token !== activeStreamToken) return;
+      built += words.slice(i, i + stepSize).join("");
+      renderSafeMarkdown(content, built);
+      if (assistantConversation) assistantConversation.scrollTop = assistantConversation.scrollHeight;
+      await new Promise(r => setTimeout(r, 18));
+    }
+    if (token !== activeStreamToken) return;
+    renderSafeMarkdown(content, fullText);
+    addReactionBar(messageEl);
+    if (assistantConversation) assistantConversation.scrollTop = assistantConversation.scrollHeight;
   }
 
   document.querySelectorAll(".assistant-chip").forEach(chip => {
@@ -3201,10 +3488,15 @@ function setupAssistant() {
 
   clearAssistantBtn?.addEventListener("click", () => {
     if (assistantRequestInProgress || !assistantConversation) return;
-    assistantHistory.length = 0; assistantConversation.replaceChildren();
-    addAssistantMessage("**New chat started!** Ask anything — NBA, math, science, history, coding, or everyday questions.", "assistant-reply", "✨ Fusion AI");
+    activeStreamToken += 1;
+    assistantHistory.length = 0;
+    assistantMemory.lastTopic = "";
+    assistantMemory.lastExtract = "";
+    assistantConversation.replaceChildren();
+    updateMoodBadge({ badge: "😊 Warm & Ready" });
+    addAssistantMessage("**Fresh chat started!** 😊✨ Tell me how you're feeling or ask me anything!", "assistant-reply", "✨ Fusion AI · 😊 Ready");
     if (assistantInput) assistantInput.value = "";
-    if (assistantAccessStatus) assistantAccessStatus.textContent = "New conversation ready.";
+    if (assistantAccessStatus) assistantAccessStatus.textContent = "New conversation ready! 😊";
     assistantInput?.focus();
   });
 
@@ -3216,34 +3508,49 @@ function setupAssistant() {
     assistantRequestInProgress = true;
     addAssistantMessage(question, "assistant-question");
     assistantHistory.push({ role: "user", content: question });
-    if (assistantHistory.length > 12) assistantHistory.splice(0, assistantHistory.length - 12);
+    if (assistantHistory.length > 14) assistantHistory.splice(0, assistantHistory.length - 14);
     if (assistantInput) assistantInput.disabled = true;
     if (assistantSubmitBtn) assistantSubmitBtn.disabled = true;
     if (clearAssistantBtn) clearAssistantBtn.disabled = true;
-    if (assistantAccessStatus) assistantAccessStatus.textContent = "Thinking…";
-    const pendingMessage = addAssistantMessage("Thinking…", "assistant-reply", "✨ Fusion AI");
+    if (assistantAccessStatus) assistantAccessStatus.textContent = "Fusion AI is typing… ✍️✨";
+    const pendingMessage = addAssistantMessage("Thinking… 💭✨", "assistant-reply", "✨ Fusion AI");
 
-    let answer = "", engineUsed = "✨ Fusion Hybrid";
+    let answer = "";
+    let engineUsed = "✨ Fusion AI";
+    let emotion = detectUserEmotion(question);
+
     try {
       if (isLiveMode() && firebaseAuth?.currentUser && firebaseApp) {
         try {
           const askAssistant = fb.httpsCallable(fb.getFunctions(firebaseApp), "askAssistant");
           const result = await askAssistant({ messages: assistantHistory, mode: selectedMode });
           const cloudText = typeof result.data?.text === "string" ? result.data.text.trim() : "";
-          if (cloudText) { answer = cloudText; engineUsed = "☁️ Cloud Fusion AI"; }
+          if (cloudText) {
+            answer = cloudText;
+            engineUsed = "☁️ Cloud ChatGPT AI";
+          }
         } catch {}
       }
-      if (!answer) answer = await buildFusionLocalReply(question, selectedMode, assistantHistory);
-      pendingMessage?.remove();
-      addAssistantMessage(answer, "assistant-reply", engineUsed);
+      if (!answer) {
+        const local = await buildFusionLocalReply(question, selectedMode, assistantHistory);
+        answer = local.text;
+        emotion = local.emotion || emotion;
+      }
+      updateMoodBadge(emotion);
+      if (pendingMessage) {
+        await streamReplyIntoMessage(pendingMessage, answer, `${engineUsed} · ${emotion.headerTag}`);
+      } else {
+        addAssistantMessage(answer, "assistant-reply", `${engineUsed} · ${emotion.headerTag}`, true);
+      }
       assistantHistory.push({ role: "assistant", content: answer });
-      if (assistantHistory.length > 12) assistantHistory.splice(0, assistantHistory.length - 12);
-      if (assistantEngineBadge) assistantEngineBadge.textContent = engineUsed.includes("Cloud") ? "Cloud Active" : "Fusion Hybrid";
-      if (assistantAccessStatus) assistantAccessStatus.textContent = `Answered via ${engineUsed}. Ask a follow-up anytime!`;
+      if (assistantHistory.length > 14) assistantHistory.splice(0, assistantHistory.length - 14);
+      if (assistantEngineBadge) assistantEngineBadge.textContent = engineUsed.includes("Cloud") ? "Cloud ChatGPT Active" : "ChatGPT-Style Hybrid";
+      if (assistantAccessStatus) assistantAccessStatus.textContent = `Replied with ${emotion.badge} — react with an emoji or ask a follow-up! 😊`;
       if (assistantInput) assistantInput.value = "";
     } catch {
-      assistantHistory.pop(); pendingMessage?.remove();
-      addAssistantMessage("Something went wrong generating a response. Please try again.", "assistant-error");
+      assistantHistory.pop();
+      pendingMessage?.remove();
+      addAssistantMessage("Oops, something tripped me up there 😅 Could you try sending that one more time?", "assistant-error");
     } finally {
       assistantRequestInProgress = false;
       if (assistantInput) assistantInput.disabled = false;
@@ -3268,6 +3575,7 @@ function setupAssistant() {
 document.addEventListener("DOMContentLoaded", async () => {
   setupThemesAndSnow();
   setupSiteFavicon();
+  renderAllRecaptchaWidgets();
 
   // Auto-open collapsed <details> sections when clicking navbar or sidebar links
   document.querySelectorAll('.nav-links a[href^="#"], #sidebar a[href^="#"]').forEach(link => {
@@ -3446,21 +3754,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.preventDefault();
     const form = e.currentTarget;
     if (!(form instanceof HTMLFormElement) || !form.reportValidity()) return;
+    const captchaResult = verifyRecaptchaFor("help");
+    const status = document.getElementById("helpRequestStatus");
+    if (!captchaResult.ok) {
+      if (status) { status.className = "help-request-status error"; status.textContent = captchaResult.error; }
+      return;
+    }
     const name = document.getElementById("helpName")?.value.trim() || "";
     const email = document.getElementById("helpEmail")?.value.trim() || "";
     const topic = document.getElementById("helpTopic")?.value || "Other";
     const message = document.getElementById("helpMessage")?.value.trim() || "";
-    const status = document.getElementById("helpRequestStatus");
     const submitButton = form.querySelector("button[type='submit']");
     if (submitButton) submitButton.disabled = true;
     if (status) { status.className = "help-request-status"; status.textContent = "Sending your request..."; }
     try {
-      const sent = await sendDeveloperEmail({ type: "help", name, email, topic, message });
+      const sent = await sendDeveloperEmail({ type: "help", name, email, topic, message, recaptchaToken: captchaResult.token });
       if (status) {
         status.className = "help-request-status success";
         status.textContent = sent ? "Your request was emailed to the developer." : "An email draft opened. Press Send so the developer receives it.";
       }
       form.reset();
+      refreshCaptcha("help");
     } catch (error) {
       if (status) { status.className = "help-request-status error"; status.textContent = `Could not send your request: ${error.message}`; }
     } finally { if (submitButton) submitButton.disabled = false; }
@@ -3473,9 +3787,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("#playersList li").forEach(item => { item.style.display = item.textContent.toLowerCase().includes(queryStr) ? "block" : "none"; });
   });
 
-  refreshRegCaptcha(); refreshPostCaptcha();
-  setupAuthListeners(); setupConfigModal(); setupLiveChat(); setupCommunityPosts(); setupFeedback(); setupAdminPanel(); setupJsonManager();
-  setLanguage(supportedLanguage); setupMemberGrowthChart();
+  refreshCaptcha("reg");
+  refreshCaptcha("post");
+  refreshCaptcha("feedback");
+  refreshCaptcha("help");
+
+  setupAuthListeners();
+  setupConfigModal();
+  setupLiveChat();
+  setupCommunityPosts();
+  setupFeedback();
+  setupAdminPanel();
+  setupJsonManager();
+  setLanguage(supportedLanguage);
+  setupMemberGrowthChart();
 
   const firebaseConnected = await initFirebase();
   if (firebaseConnected) attachLiveFirebaseAuthObserver();
