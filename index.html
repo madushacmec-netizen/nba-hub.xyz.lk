@@ -13,6 +13,13 @@
     <link id="siteFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='3' y='6' width='18' height='52' rx='6' fill='%23002D72'/%3E%3Cpath d='M12 6h4a5 5 0 0 1 5 5v42a5 5 0 0 1-5 5h-4z' fill='%23C8102E'/%3E%3Ccircle cx='12' cy='22' r='4.2' fill='%23ffffff'/%3E%3Cpath d='M9 28c3.5 0 6 3 6 8l-1.5 14h-4l1-12-2.5-1z' fill='%23ffffff'/%3E%3Ccircle cx='17.5' cy='34' r='2.8' fill='%23ffffff'/%3E%3Ctext x='24' y='43' font-family='Arial Black,Impact,sans-serif' font-weight='900' font-style='italic' font-size='21' fill='%23002D72'%3EHUB%3C/text%3E%3C/svg%3E" />
     <link rel="apple-touch-icon" href="hub-logo.png" />
     <link rel="stylesheet" href="style.css" />
+    <script>
+      window.onRecaptchaApiLoad = function () {
+        window.__recaptchaApiReady = true;
+        document.dispatchEvent(new CustomEvent("nba-recaptcha-ready"));
+      };
+    </script>
+    <script src="https://www.google.com/recaptcha/api.js?onload=onRecaptchaApiLoad&render=explicit" async defer></script>
   </head>
   <body data-theme="christmas">
     <!-- Festive Snowfall Canvas (Active in Christmas Theme) -->
@@ -138,10 +145,10 @@
               <span>Continue with GitHub</span>
             </button>
           </div>
-          <p id="socialSignInStatus" role="status" aria-live="polite" style="font-size: 12px; margin: 6px 0 0;">Connect Firebase and enable Google or GitHub under Authentication &gt; Sign-in method to use these sign-in options.</p>
+          <p id="socialSignInStatus" role="status" aria-live="polite" style="font-size: 12px; margin: 6px 0 0;">Sign in instantly with Google, GitHub, or email/password via Firebase.</p>
         </div>
 
-        <!-- 2. REGISTER FORM WITH AGE, SAFETY & BOT VERIFICATION -->
+        <!-- 2. REGISTER FORM WITH AGE, SAFETY & reCAPTCHA VERIFICATION -->
         <div id="registerForm" style="display: none;">
           <div class="auth-form-row">
             <input id="regUsername" type="text" placeholder="Display Name (e.g. Kobe Fan)" style="width: 170px;" />
@@ -169,8 +176,8 @@
             </button>
           </div>
 
-          <!-- Verifications Bar (Age, Safety Oath & Anti-Bot Security Check) -->
-          <div class="register-verification-bar" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; background: rgba(15, 18, 38, 0.8); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 8px;">
+          <!-- Verifications Bar (Age, Safety Oath & reCAPTCHA) -->
+          <div class="register-verification-bar" style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: rgba(15, 18, 38, 0.8); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 8px;">
             <label style="font-size: 12px; color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
               <input type="checkbox" id="regAgeVerification" checked />
               🔞 <strong>Age Verification:</strong> I confirm I am 13+ years old
@@ -179,10 +186,19 @@
               <input type="checkbox" id="regSafetyOath" checked />
               🛡️ <strong>Safety Oath:</strong> Zero hate-speech, fair fan debate
             </label>
-            <div style="font-size: 12px; color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;">
-              <span>🤖 <strong>Bot Check:</strong></span>
-              <span id="regCaptchaQuestion" style="color: #00d9ff; font-weight: 700;">4 + 3 = ?</span>
-              <input id="regCaptchaAnswer" type="number" placeholder="Answer" style="width: 70px; padding: 2px 6px; font-size: 12px; background: #070913; border: 1px solid var(--border-color); color: #fff; border-radius: 4px;" />
+            <div class="recaptcha-box-wrapper">
+              <div id="regRecaptchaWidget" class="g-recaptcha-slot"></div>
+              <div id="regFallbackCaptcha" class="recaptcha-fallback-box">
+                <label class="recaptcha-check-label">
+                  <input type="checkbox" id="regRobotCheck" />
+                  <span>I'm not a robot</span>
+                </label>
+                <span class="recaptcha-math-inline">
+                  <span id="regCaptchaQuestion">4 + 3 = ?</span>
+                  <input id="regCaptchaAnswer" type="number" placeholder="?" aria-label="Registration bot check answer" />
+                </span>
+                <span class="recaptcha-brand-tag">reCAPTCHA</span>
+              </div>
             </div>
           </div>
         </div>
@@ -382,52 +398,56 @@
         <!-- NBA Hub Fusion AI Assistant -->
         <details id="assistantSection" open>
           <summary>
-            <span>✨ Ask the NBA Hub Fusion AI (Gemini + Claude + GPT Style)</span>
+            <span>✨ Ask the NBA Hub Fusion AI (ChatGPT-Style + Feelings &amp; Reactions)</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
             <p class="assistant-intro">
-              Ask anything — basketball stats, NBA vs FIBA rules, science, history, math, or coding. Uses Cloud AI when signed into Firebase with an AI backend, and seamlessly activates the built-in Fusion Hybrid Engine (with live Wikipedia factual lookup, NBA Knowledge Graph, and math/unit solver) in any mode. Never share passwords or private secrets.
+              Chat naturally like ChatGPT! Fusion AI reads your mood, reacts with real emotion &amp; emojis, remembers your conversation context, solves math &amp; coding, coaches basketball, and searches live knowledge. Never share passwords or private secrets.
             </p>
             <div class="assistant-toolbar">
               <div class="assistant-toolbar-left">
                 <span>✨ Fusion AI</span>
-                <span id="assistantEngineBadge" class="assistant-engine-badge">Hybrid Ready</span>
+                <span id="assistantEngineBadge" class="assistant-engine-badge">ChatGPT-Style Hybrid</span>
+                <span id="assistantMoodBadge" class="assistant-mood-badge" aria-live="polite">😊 Warm &amp; Ready</span>
               </div>
               <div class="assistant-toolbar-actions">
                 <label class="sr-only" for="assistantModeSelect">AI Assistant Mode</label>
                 <select id="assistantModeSelect" aria-label="Choose AI assistant style">
-                  <option value="fusion">✨ Fusion (Gemini + Claude + GPT)</option>
-                  <option value="nba">🏀 NBA Analyst &amp; Coach</option>
-                  <option value="code">💻 Code &amp; Math Solver</option>
-                  <option value="quick">⚡ Quick Search Summary</option>
+                  <option value="fusion">✨ Fusion (Expressive ChatGPT Style)</option>
+                  <option value="nba">🏀 NBA Hype Analyst &amp; Coach</option>
+                  <option value="code">💻 Code &amp; Math Mentor</option>
+                  <option value="quick">⚡ Quick &amp; Concise</option>
                 </select>
                 <button id="clearAssistantBtn" type="button" class="btn-secondary">New chat</button>
               </div>
             </div>
 
             <div class="assistant-suggestions" id="assistantSuggestions" role="group" aria-label="Suggested AI prompts">
-              <button type="button" class="assistant-chip" data-prompt="Compare the Boston Celtics and Los Angeles Lakers">🏀 Celtics vs Lakers</button>
-              <button type="button" class="assistant-chip" data-prompt="Explain the key differences between NBA and FIBA rules">⚖️ NBA vs FIBA rules</button>
-              <button type="button" class="assistant-chip" data-prompt="What is True Shooting Percentage (TS%) and calculate it for 30 points on 18 FGA and 6 FTA">📊 Basketball TS% math</button>
-              <button type="button" class="assistant-chip" data-prompt="How does photosynthesis work?">🌱 Explain photosynthesis</button>
-              <button type="button" class="assistant-chip" data-prompt="Show me a clean JavaScript async fetch example">💻 JS fetch example</button>
+              <button type="button" class="assistant-chip" data-prompt="I'm super hyped for tonight's NBA game! Compare the Celtics and Lakers for me">🔥 Celtics vs Lakers</button>
+              <button type="button" class="assistant-chip" data-prompt="I had a tough day, can you cheer me up with something motivational and a basketball story?">💙 Cheer me up</button>
+              <button type="button" class="assistant-chip" data-prompt="Explain how black holes work like I'm 12">🌌 Black holes</button>
+              <button type="button" class="assistant-chip" data-prompt="What is True Shooting Percentage (TS%) and calculate it for 30 points on 18 FGA and 6 FTA">📊 TS% math</button>
+              <button type="button" class="assistant-chip" data-prompt="Write a short hype poem about hitting a game-winning 3-pointer">✍️ Game-winner poem</button>
             </div>
 
             <div id="assistantConversation" class="assistant-conversation" role="log" aria-live="polite" aria-label="Assistant conversation">
               <div class="assistant-message assistant-reply">
+                <div class="assistant-msg-header">
+                  <span>✨ Fusion AI · 😊 Happy to meet you!</span>
+                </div>
                 <div class="assistant-msg-content">
-                  <p><strong>Hi! I'm NBA Hub Fusion AI.</strong> Ask me anything — from NBA players, teams, and rules to math, coding, science, or world facts.</p>
+                  <p>Hey there! 👋😊 I'm <strong>NBA Hub Fusion AI</strong>. Tell me how your day is going, ask me anything about NBA hoops, math, science, coding, or life — I react right along with you and remember what we talk about!</p>
                 </div>
               </div>
             </div>
             <p id="assistantAccessStatus" class="assistant-access-status" role="status" aria-live="polite">
-              Fusion Hybrid AI is ready — ask a question below!
+              Fusion AI is ready — talk to me about anything! 😊🏀
             </p>
             <form id="assistantForm" class="assistant-form">
               <label class="sr-only" for="assistantQuestion">Ask NBA Hub Fusion AI</label>
-              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Ask anything (e.g. 'Compare Curry and Jordan', '25% of 80', 'Why is the sky blue?')..." autocomplete="off" required></textarea>
-              <button type="submit" class="btn-primary">Send</button>
+              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Talk to Fusion AI like ChatGPT (e.g. 'I'm nervous about my game tomorrow', 'Explain quantum physics', 'Tell me more')..." autocomplete="off" required></textarea>
+              <button type="submit" class="btn-primary">Send ✨</button>
             </form>
           </div>
         </details>
@@ -676,10 +696,19 @@
 
                 <div class="form-group form-group-full">
                   <div class="bot-challenge-box">
-                    <span style="font-size: 13px; color: #cbd5e1;">🤖 <strong>Anti-Bot Security Challenge:</strong></span>
-                    <span id="postCaptchaQuestion" style="color: #00d9ff; font-weight: 700; font-size: 14px;">6 + 3 = ?</span>
-                    <input id="postCaptchaAnswer" type="number" placeholder="Enter number" style="width: 110px;" />
-                    <span style="font-size: 12px; color: #9aa3be;">(Anti-spam verification)</span>
+                    <span style="font-size: 13px; color: #cbd5e1;">🛡️ <strong>reCAPTCHA Verification:</strong></span>
+                    <div id="postRecaptchaWidget" class="g-recaptcha-slot"></div>
+                    <div id="postFallbackCaptcha" class="recaptcha-fallback-box">
+                      <label class="recaptcha-check-label">
+                        <input type="checkbox" id="postRobotCheck" />
+                        <span>I'm not a robot</span>
+                      </label>
+                      <span class="recaptcha-math-inline">
+                        <span id="postCaptchaQuestion">6 + 3 = ?</span>
+                        <input id="postCaptchaAnswer" type="number" placeholder="?" aria-label="Post bot check answer" />
+                      </span>
+                      <span class="recaptcha-brand-tag">reCAPTCHA</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -707,9 +736,10 @@
           <div class="section-body">
             <div class="create-post-card" style="margin-bottom: 20px;">
               <h4 style="margin: 0 0 12px 0; color: #00d9ff; font-family: 'Orbitron', monospace; font-size: 15px;">💬 Share Your Feedback or Review</h4>
-              <p class="assistant-intro">Reviews are emailed when the Firebase email function is configured; otherwise an email draft opens. Use a verified account email so the developer can reply.</p>
+              <p class="assistant-intro">All reviews are delivered to Gmail (<code>vihanrandiramj@gmail.com</code>) via Firebase Cloud Functions, or via an instant Gmail draft if Cloud Functions are not deployed yet.</p>
 
               <div id="feedbackSubmitMsg" style="display: none;"></div>
+              <div id="feedbackGmailAction" style="display: none; margin-bottom: 12px;"></div>
 
               <div class="create-post-grid">
                 <div class="form-group">
@@ -735,16 +765,26 @@
 
                 <div class="form-group form-group-full">
                   <div class="bot-challenge-box">
-                    <span style="font-size: 13px; color: #cbd5e1;">🤖 <strong>Anti-Bot Challenge:</strong></span>
-                    <span id="feedbackCaptchaQuestion" style="color: #00d9ff; font-weight: 700; font-size: 14px;">7 + 2 = ?</span>
-                    <input id="feedbackCaptchaAnswer" type="number" placeholder="Answer" style="width: 80px;" />
+                    <span style="font-size: 13px; color: #cbd5e1;">🛡️ <strong>reCAPTCHA Verification:</strong></span>
+                    <div id="feedbackRecaptchaWidget" class="g-recaptcha-slot"></div>
+                    <div id="feedbackFallbackCaptcha" class="recaptcha-fallback-box">
+                      <label class="recaptcha-check-label">
+                        <input type="checkbox" id="feedbackRobotCheck" />
+                        <span>I'm not a robot</span>
+                      </label>
+                      <span class="recaptcha-math-inline">
+                        <span id="feedbackCaptchaQuestion">7 + 2 = ?</span>
+                        <input id="feedbackCaptchaAnswer" type="number" placeholder="?" aria-label="Feedback bot check answer" />
+                      </span>
+                      <span class="recaptcha-brand-tag">reCAPTCHA</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="post-form-actions">
                 <button id="submitFeedbackBtn" type="button" class="btn-primary">
-                  🚀 Submit Feedback
+                  🚀 Submit Review to Gmail
                 </button>
               </div>
             </div>
@@ -864,7 +904,7 @@
                 </div>
               </div>
               <p style="font-size: 13px; color: #9aa3be; margin-bottom: 8px;">Security tip: never share your password or one-time sign-in codes with anyone.</p>
-              <p style="font-size: 13px; color: #facc15; margin: 0;"><strong>Important:</strong> This front-end demo stores community content, reports, and bans in browser storage. It cannot securely enforce bans or send reports to the developer across devices. A production app needs a trusted backend, server-checked authorization, database security rules, and rate limits. Never store passwords or private secrets in browser storage.</p>
+              <p style="font-size: 13px; color: #facc15; margin: 0;"><strong>Important:</strong> Never store passwords or private API secrets in client-side browser files. Server-side secrets belong in Firebase Cloud Functions secrets.</p>
             </div>
           </div>
         </details>
@@ -909,7 +949,7 @@
           </summary>
           <div class="section-body">
             <div class="help-request-card">
-              <p>When the Firebase email function is configured, your request is sent directly to the developer’s Gmail. Otherwise, an email draft opens for you to send. The developer can reply to your address. Don’t include passwords or sensitive information.</p>
+              <p>When the Firebase email function is configured, your request is sent directly to Gmail. Otherwise, an email draft opens for you to send. Don’t include passwords or sensitive information.</p>
               <form id="helpRequestForm" class="help-request-form">
                 <div class="form-group">
                   <label for="helpName">Your name</label>
@@ -931,6 +971,21 @@
                 <div class="form-group">
                   <label for="helpMessage">Describe your request</label>
                   <textarea id="helpMessage" name="message" rows="4" maxlength="1500" required placeholder="Tell us what happened and what you need help with."></textarea>
+                </div>
+                <div class="bot-challenge-box">
+                  <span style="font-size: 13px; color: #cbd5e1;">🛡️ <strong>reCAPTCHA Verification:</strong></span>
+                  <div id="helpRecaptchaWidget" class="g-recaptcha-slot"></div>
+                  <div id="helpFallbackCaptcha" class="recaptcha-fallback-box">
+                    <label class="recaptcha-check-label">
+                      <input type="checkbox" id="helpRobotCheck" />
+                      <span>I'm not a robot</span>
+                    </label>
+                    <span class="recaptcha-math-inline">
+                      <span id="helpCaptchaQuestion">5 + 4 = ?</span>
+                      <input id="helpCaptchaAnswer" type="number" placeholder="?" aria-label="Help bot check answer" />
+                    </span>
+                    <span class="recaptcha-brand-tag">reCAPTCHA</span>
+                  </div>
                 </div>
                 <button type="submit" class="btn-primary">✉️ Send Help Request</button>
                 <p id="helpRequestStatus" class="help-request-status" role="status" aria-live="polite"></p>
@@ -968,8 +1023,8 @@
                   <p>In accordance with international online safety standards, all registered accounts must be 13 years or older.</p>
                 </div>
                 <div class="safety-rule-item">
-                  <h5>🤖 Anti-Bot Verification</h5>
-                  <p>All posts and registrations are secured by anti-bot verification challenges to prevent spam bots and automated scripts.</p>
+                  <h5>🤖 reCAPTCHA Verification</h5>
+                  <p>Forms are secured with Google reCAPTCHA &amp; anti-bot verification challenges to prevent spam bots and automated scripts.</p>
                 </div>
                 <div class="safety-rule-item">
                   <h5>🤝 Zero Harassment Policy</h5>
@@ -1092,7 +1147,7 @@
 
               <div class="admin-action-box" style="margin-top: 14px; border: 1px solid rgba(0, 217, 255, 0.35);">
                 <h5 style="margin: 0 0 6px 0; color: #00d9ff;">🚩 Member Reports</h5>
-                <p style="font-size: 12px; color: #cbd5e1; margin: 0 0 10px;">Review reports of posts, comments, and chat messages. In this browser-only version, reports are stored on this device and do not reach you from other devices.</p>
+                <p style="font-size: 12px; color: #cbd5e1; margin: 0 0 10px;">Review reports of posts, comments, and chat messages.</p>
                 <div id="adminReportsList" style="font-size: 13px;"></div>
               </div>
 
@@ -1127,7 +1182,7 @@
               <input type="file" id="jsonFileInput" accept=".json" style="margin-bottom: 14px; background: #1e2242; padding: 8px; border-radius: 8px; width: 100%; max-width: 420px; border: 1px solid var(--border-color); color: #fff;" />
 
               <h4 style="margin: 18px 0 8px 0; color: #00d9ff;">Option 2: Paste Raw JSON</h4>
-              <textarea id="jsonTextInput" class="json-area" placeholder='{\n  "apiKey": "AIzaSy...",\n  "projectId": "nba-hub-2026"\n}'></textarea>
+              <textarea id="jsonTextInput" class="json-area" placeholder='{\n  "apiKey": "AIzaSy...",\n  "projectId": "nba-hub-xyz-lk"\n}'></textarea>
 
               <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
                 <button id="loadJsonBtn" type="button">Apply JSON</button>
@@ -1150,10 +1205,9 @@
       <div class="modal-content firebase-setup-modal">
         <h3>⚙️ Firebase Project Configuration</h3>
         <p style="font-size: 14px; color: #9aa3be; margin-bottom: 12px;">
-          This saves Firebase web config for this browser only. For the hosted site, update the root <code>firebase-config.js</code> so all visitors connect to the same project. Find the config in Firebase Console &gt; Project Settings &gt; General &gt; Your apps.
-          For cross-device chat, enable Cloud Firestore and Storage, then deploy this project's rules with
-          <code>firebase deploy --only firestore:rules,storage</code>.
-          Live AI/email also need server-side secrets. Never paste an OpenAI key or Gmail App Password here.
+          This saves Firebase web config for this browser only. For all visitors, update <code>firebase-config.js</code>.
+          To enable Google &amp; GitHub sign-in, go to Firebase Console &gt; Authentication &gt; Sign-in method and enable Google and GitHub, and add your domain under Settings &gt; Authorized domains.
+          Deploy rules and functions with <code>firebase deploy</code>.
         </p>
         <div class="firebase-cli-guide" aria-label="Firebase command line setup">
           <section class="firebase-cli-step">
