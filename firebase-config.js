@@ -1,12 +1,8 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+/**
+ * Public Firebase Web App & reCAPTCHA Configuration
+ * Loaded before script.js via classic <script src="firebase-config.js"></script>
+ */
+window.NBA_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCMNNFW65anoUw8enDaEopp3SKfON7TJOY",
   authDomain: "nba-hub-xyz-lk.firebaseapp.com",
   databaseURL: "https://nba-hub-xyz-lk-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -17,6 +13,9 @@ const firebaseConfig = {
   measurementId: "G-1NN3887D7C"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+/**
+ * Optional: Paste your Google reCAPTCHA v2 ("I'm not a robot" Checkbox) Site Key here.
+ * Get one free at: https://www.google.com/recaptcha/admin/create
+ * Leave empty "" to use the built-in interactive anti-bot verification automatically.
+ */
+window.NBA_RECAPTCHA_SITE_KEY = "";
