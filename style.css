@@ -385,6 +385,83 @@ button.btn-danger:hover {
   min-width: 210px;
 }
 
+/* reCAPTCHA Widget & Fallback Box */
+.recaptcha-box-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recaptcha-fallback-box {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #141824;
+  border: 1px solid #3c4257;
+  font-size: 12.5px;
+  color: #e2e8f0;
+}
+
+.recaptcha-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.recaptcha-check-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #22c55e;
+  cursor: pointer;
+}
+
+.recaptcha-math-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.recaptcha-math-inline input {
+  width: 58px !important;
+  padding: 3px 6px !important;
+  font-size: 12px !important;
+  text-align: center;
+}
+
+.recaptcha-brand-tag {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #94a3b8;
+  border-left: 1px solid #3c4257;
+  padding-left: 8px;
+}
+
+.gmail-draft-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: #ea4335;
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gmail-draft-link:hover {
+  background: #d93025;
+}
+
 .member-growth-card {
   max-width: 900px;
   margin: 18px auto 0;
@@ -1825,14 +1902,24 @@ footer {
   gap: 8px;
 }
 
-.assistant-engine-badge {
+.assistant-engine-badge,
+.assistant-mood-badge {
   font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
+}
+
+.assistant-engine-badge {
   background: rgba(56, 189, 248, 0.14);
   color: #38bdf8;
   border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.assistant-mood-badge {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde047;
+  border: 1px solid rgba(251, 191, 36, 0.38);
 }
 
 .assistant-suggestions {
@@ -1862,7 +1949,7 @@ footer {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 400px;
+  max-height: 430px;
   overflow-y: auto;
   padding: 14px;
   margin: 12px 0;
@@ -1917,6 +2004,39 @@ footer {
   color: var(--text-main);
   border: 1px solid var(--border-color);
   box-shadow: none !important;
+}
+
+.assistant-reactions-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.assistant-reaction-btn {
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none !important;
+}
+
+.assistant-reaction-btn:hover,
+.assistant-reaction-btn.active {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: #fbbf24;
+  color: #fef08a;
+}
+
+.assistant-reaction-note {
+  font-size: 11.5px;
+  color: #93c5fd;
+  margin-left: 4px;
 }
 
 .assistant-msg-content p {
@@ -2576,14 +2696,14 @@ body[data-theme="christmas"] .gif-item {
   border-color: #2f7056;
 }
 
-body[data-theme="christmas"] button:not(.btn-secondary):not(.btn-danger):not(.google-signin-button):not(.github-signin-button):not(.assistant-chip):not(.chat-quick-emoji):not(.filter-tag-btn):not(.trivia-category-btn):not(.trivia-answer-btn):not(.post-vote-btn):not(.growth-period-btn):not(.preset-avatar-btn) {
+body[data-theme="christmas"] button:not(.btn-secondary):not(.btn-danger):not(.google-signin-button):not(.github-signin-button):not(.assistant-chip):not(.chat-quick-emoji):not(.filter-tag-btn):not(.trivia-category-btn):not(.trivia-answer-btn):not(.post-vote-btn):not(.growth-period-btn):not(.preset-avatar-btn):not(.assistant-reaction-btn):not(.assistant-copy-btn) {
   background: linear-gradient(135deg, #dc2626, #b91c1c);
   color: #fff;
   border: 1px solid rgba(251, 191, 36, 0.45);
   box-shadow: 0 4px 14px rgba(220, 38, 38, 0.25);
 }
 
-body[data-theme="christmas"] button:hover:not(.btn-secondary):not(.btn-danger):not(.google-signin-button):not(.github-signin-button):not(.assistant-chip):not(.chat-quick-emoji):not(.filter-tag-btn):not(.trivia-category-btn):not(.trivia-answer-btn):not(.post-vote-btn):not(.growth-period-btn):not(.preset-avatar-btn) {
+body[data-theme="christmas"] button:hover:not(.btn-secondary):not(.btn-danger):not(.google-signin-button):not(.github-signin-button):not(.assistant-chip):not(.chat-quick-emoji):not(.filter-tag-btn):not(.trivia-category-btn):not(.trivia-answer-btn):not(.post-vote-btn):not(.growth-period-btn):not(.preset-avatar-btn):not(.assistant-reaction-btn):not(.assistant-copy-btn) {
   background: linear-gradient(135deg, #ef4444, #dc2626);
   box-shadow: 0 6px 18px rgba(239, 68, 68, 0.35);
 }
@@ -2727,9 +2847,6 @@ body[data-theme="christmas"] .music-genre-card h3 {
   border-color: #ef4444;
 }
 
-.toast-notification.success {
-  border-color: #22c55e;
-}
 .toast-notification.success {
   border-color: #22c55e;
 }
