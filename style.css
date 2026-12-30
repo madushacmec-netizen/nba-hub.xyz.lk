@@ -1,10 +1,13 @@
 /* =====================================================
-   NBA Hub 2026 - Stylesheet (Classic + Christmas Edition)
+   NBA Hub 2026 - Stylesheet (Professional Typography + Kashikoi AI)
    File: style.css
    ===================================================== */
 
 :root {
   color-scheme: dark;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --primary-accent: #ff6a3d;
   --primary-hover: #e85a30;
   --bg-dark-1: #111318;
@@ -42,11 +45,37 @@
 body {
   margin: 0;
   padding: 0;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg-dark-1);
   color: var(--text-main);
-  line-height: 1.6;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+}
+
+h1, h2, h3, h4, .logo, summary {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+code, pre, .json-preview-box, .firebase-command-row code {
+  font-family: var(--font-mono);
+}
+
+.section-heading-accent {
+  color: #00d9ff;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.kashikoi-brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* Snow Canvas (Christmas Mode Only) */
@@ -95,11 +124,12 @@ body[data-theme="christmas"]:not([data-snow="off"]) #christmasSnowCanvas {
 .logo-badge {
   background: #ff6a3d;
   color: #fff;
-  font-weight: 900;
-  padding: 4px 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  padding: 4px 11px;
   border-radius: 999px;
   font-size: 13px;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.4px;
   box-shadow: 0 3px 12px rgba(255, 106, 61, 0.22);
 }
 
@@ -109,7 +139,7 @@ body[data-theme="christmas"]:not([data-snow="off"]) #christmasSnowCanvas {
   line-height: 1.2;
   color: #f2f3f5;
   text-decoration: none;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.02em;
 }
 
 .logo:hover {
@@ -143,7 +173,7 @@ body[data-theme="christmas"]:not([data-snow="off"]) #christmasSnowCanvas {
   color: #c5c8d0;
   text-decoration: none;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 13px;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -176,9 +206,9 @@ header {
 }
 
 .header-banner h1 {
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 750;
-  letter-spacing: -1.5px;
+  font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   margin: 0 0 8px;
   color: #f4f4f5;
 }
@@ -224,6 +254,7 @@ input[type="password"],
 input[type="url"],
 input[type="number"],
 textarea {
+  font-family: var(--font-sans);
   padding: 9px 14px;
   border: 1px solid #3a3e48;
   border-radius: 8px;
@@ -242,6 +273,7 @@ textarea:focus {
 }
 
 button {
+  font-family: var(--font-sans);
   padding: 9px 16px;
   border: none;
   border-radius: 8px;
@@ -620,7 +652,7 @@ button.btn-danger:hover {
   background: linear-gradient(135deg, #00d9ff, #0055ff);
   color: #0b0f19;
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -905,7 +937,7 @@ button.btn-danger:hover {
 #sidebar h3 {
   margin-top: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.4;
   color: #f2f3f5;
   padding-bottom: 10px;
@@ -960,8 +992,8 @@ details[open] {
 
 summary {
   cursor: pointer;
-  font-weight: 650;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 15.5px;
   line-height: 1.45;
   padding: 16px 18px;
   background: #1b1e25;
@@ -1064,34 +1096,6 @@ ul.cards-list li:hover {
   color: #0b0f19;
 }
 
-/* Sponsors */
-.sponsors-row {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-bottom: 25px;
-}
-
-.sponsor-box {
-  background: #20232b;
-  border: 1px solid #363a44;
-  padding: 16px;
-  border-radius: 10px;
-  text-align: center;
-  min-width: 200px;
-}
-
-.sponsor-box img {
-  width: 140px;
-  height: 90px;
-  object-fit: contain;
-  margin-bottom: 10px;
-  border-radius: 6px;
-  background: #fff;
-  padding: 8px;
-}
-
 .contact-card {
   background: #20232b;
   border: 1px solid #363a44;
@@ -1187,8 +1191,7 @@ ul.cards-list li:hover {
   flex: 1;
   min-width: 0;
   color: #e5e7eb;
-  font-family: Consolas, "Courier New", monospace;
-  font-size: 18px;
+  font-size: 17px;
   white-space: nowrap;
   overflow-x: auto;
 }
@@ -1241,7 +1244,7 @@ textarea.json-area {
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   resize: vertical;
 }
@@ -1262,7 +1265,6 @@ textarea.json-area {
   border: 1px solid var(--border-color);
   max-height: 220px;
   overflow: auto;
-  font-family: monospace;
   font-size: 12px;
   margin-top: 10px;
   white-space: pre-wrap;
@@ -1875,12 +1877,12 @@ footer {
   }
 }
 
-/* Enhanced Fusion AI Assistant */
+/* Enhanced Kashikoi AI Assistant */
 .assistant-intro,
 .help-request-card > p {
   color: var(--text-muted);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .assistant-toolbar {
@@ -1890,7 +1892,7 @@ footer {
   flex-wrap: wrap;
   gap: 12px;
   color: var(--text-main);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
@@ -1904,9 +1906,9 @@ footer {
 
 .assistant-engine-badge,
 .assistant-mood-badge {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
 }
 
@@ -1930,9 +1932,9 @@ footer {
 }
 
 .assistant-chip {
-  padding: 6px 11px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
   border-radius: 999px;
   background: var(--card-alt);
   color: var(--text-main);
@@ -1948,35 +1950,37 @@ footer {
 .assistant-conversation {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 430px;
+  gap: 14px;
+  max-height: 460px;
   overflow-y: auto;
-  padding: 14px;
+  padding: 16px;
   margin: 12px 0;
-  background: #17191f;
+  background: #14171d;
   border: 1px solid #343842;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .assistant-message {
   max-width: 90%;
-  padding: 11px 14px;
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
   color: var(--text-main);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 14.5px;
+  line-height: 1.6;
 }
 
 .assistant-reply {
   align-self: flex-start;
-  background: #252831;
+  background: #21252e;
   border: 1px solid #3a3e48;
+  border-top-left-radius: 4px;
 }
 
 .assistant-question {
   align-self: flex-end;
-  background: rgba(255, 106, 61, 0.15);
-  border: 1px solid rgba(255, 106, 61, 0.4);
+  background: rgba(255, 106, 61, 0.16);
+  border: 1px solid rgba(255, 106, 61, 0.42);
+  border-top-right-radius: 4px;
   white-space: pre-wrap;
 }
 
@@ -1992,12 +1996,13 @@ footer {
   align-items: center;
   gap: 10px;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
 .assistant-copy-btn {
-  padding: 2px 8px;
+  padding: 2px 9px;
   font-size: 11px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.08);
@@ -2048,9 +2053,9 @@ footer {
 }
 
 .assistant-msg-content h4 {
-  margin: 8px 0 4px;
+  margin: 10px 0 5px;
   color: var(--primary-accent);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .assistant-msg-content ul {
@@ -2059,12 +2064,12 @@ footer {
 }
 
 .assistant-msg-content li {
-  margin: 2px 0;
+  margin: 3px 0;
 }
 
 .assistant-msg-content pre {
   margin: 8px 0;
-  padding: 10px;
+  padding: 12px;
   border-radius: 8px;
   background: #0d1017;
   color: #e2e8f0;
@@ -2075,9 +2080,9 @@ footer {
 
 .assistant-msg-content code {
   background: rgba(255, 255, 255, 0.08);
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
 }
 
@@ -2089,7 +2094,7 @@ footer {
 .assistant-access-status {
   margin: 8px 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .assistant-form {
@@ -2100,7 +2105,7 @@ footer {
 .assistant-form textarea {
   flex: 1;
   min-width: 0;
-  min-height: 52px;
+  min-height: 54px;
   resize: vertical;
   background: #17191f;
 }
@@ -2159,7 +2164,7 @@ footer {
   color: #050811;
   padding: 4px 10px;
   border-radius: 6px;
-  font-weight: 900;
+  font-weight: 800;
   font-size: 12px;
 }
 
@@ -2461,7 +2466,6 @@ body[data-theme="light"] details[open] summary {
 
 body[data-theme="light"] ul.cards-list li,
 body[data-theme="light"] .store-card,
-body[data-theme="light"] .sponsor-box,
 body[data-theme="light"] .contact-card,
 body[data-theme="light"] .music-genre-card,
 body[data-theme="light"] .live-chat-card,
@@ -2650,7 +2654,6 @@ body[data-theme="christmas"] .section-body {
 
 body[data-theme="christmas"] ul.cards-list li,
 body[data-theme="christmas"] .store-card,
-body[data-theme="christmas"] .sponsor-box,
 body[data-theme="christmas"] .contact-card,
 body[data-theme="christmas"] .music-genre-card,
 body[data-theme="christmas"] .live-chat-card,
