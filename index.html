@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NBA Hub - Official Hub &amp; Firebase Member Portal</title>
     <meta name="google-site-verification" content="M6hXL-2ApcqZEd_Rqv_rIvcO62gTeU_LUJmOXgXob8k" />
-    <meta name="description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, AI assistant, and Firebase Authentication." />
+    <meta name="description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, Kashikoi AI assistant, and Firebase Authentication." />
     <meta property="og:title" content="NBA Hub - Official Hub & Firebase Member Portal" />
-    <meta property="og:description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, AI assistant, and Firebase Authentication." />
+    <meta property="og:description" content="NBA Hub with real-time news, player rosters, arenas & maps, merchandise store, multi-language support, Kashikoi AI assistant, and Firebase Authentication." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
     <link id="siteFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='3' y='6' width='18' height='52' rx='6' fill='%23002D72'/%3E%3Cpath d='M12 6h4a5 5 0 0 1 5 5v42a5 5 0 0 1-5 5h-4z' fill='%23C8102E'/%3E%3Ccircle cx='12' cy='22' r='4.2' fill='%23ffffff'/%3E%3Cpath d='M9 28c3.5 0 6 3 6 8l-1.5 14h-4l1-12-2.5-1z' fill='%23ffffff'/%3E%3Ccircle cx='17.5' cy='34' r='2.8' fill='%23ffffff'/%3E%3Ctext x='24' y='43' font-family='Arial Black,Impact,sans-serif' font-weight='900' font-style='italic' font-size='21' fill='%23002D72'%3EHUB%3C/text%3E%3C/svg%3E" />
     <link rel="apple-touch-icon" href="hub-logo.png" />
     <link rel="stylesheet" href="style.css" />
@@ -35,7 +38,7 @@
       <ul class="nav-links">
         <li><a href="#todayNewsSection">Today's News</a></li>
         <li><a href="#triviaSection">🏀 Trivia</a></li>
-        <li><a href="#assistantSection">✨ Fusion AI</a></li>
+        <li><a href="#assistantSection">✨ Kashikoi AI</a></li>
         <li><a href="#helpRequestSection">🆘 Get Help</a></li>
         <li><a href="#videoSection">🎥 Watch Videos</a></li>
         <li><a href="#musicSection">🎵 Music</a></li>
@@ -240,7 +243,7 @@
           <!-- Profile Editor (Collapsible Inline Form) -->
           <div id="editProfileForm" class="edit-profile-card" style="display: none;">
             <div class="edit-profile-header">
-              <h4 style="margin: 0; color: #00d9ff; font-family: 'Orbitron', monospace; font-size: 15px;">✏️ Update Member Profile</h4>
+              <h4 class="section-heading-accent">✏️ Update Member Profile</h4>
               <span style="font-size: 12px; color: #9aa3be;">Changes sync with your account</span>
             </div>
 
@@ -357,7 +360,7 @@
         <h3>Contents Navigation</h3>
         <ul>
           <li><a href="#todayNewsSection">⚡ Today's Headlines</a></li>
-          <li><a href="#assistantSection">✨ Fusion AI Assistant</a></li>
+          <li><a href="#assistantSection">✨ Kashikoi AI</a></li>
           <li><a href="#triviaSection">🧠 General Trivia</a></li>
           <li><a href="#helpRequestSection">🆘 Help Request</a></li>
           <li><a href="#videoSection">🎥 Watch Videos</a></li>
@@ -395,58 +398,60 @@
           </div>
         </details>
 
-        <!-- NBA Hub Fusion AI Assistant -->
+        <!-- Kashikoi AI Assistant -->
         <details id="assistantSection" open>
           <summary>
-            <span>✨ Ask the NBA Hub Fusion AI (ChatGPT-Style + Feelings &amp; Reactions)</span>
+            <span>✨ Ask Kashikoi AI (ChatGPT-Style · Gen Z/Alpha &amp; Anything)</span>
             <span>▼</span>
           </summary>
           <div class="section-body">
             <p class="assistant-intro">
-              Chat naturally like ChatGPT! Fusion AI reads your mood, reacts with real emotion &amp; emojis, remembers your conversation context, solves math &amp; coding, coaches basketball, and searches live knowledge. Never share passwords or private secrets.
+              Talk naturally to <strong>Kashikoi AI</strong> just like ChatGPT! It reads every part of what you say, follows your style instructions (<em>"short"</em>, <em>"no emojis"</em>, <em>"talk Gen Z"</em>), remembers your name &amp; context, speaks fluent Gen Z / Gen Alpha slang, and helps with NBA, math, coding, gaming, anime, school, and anything else. Never share passwords or private secrets.
             </p>
             <div class="assistant-toolbar">
               <div class="assistant-toolbar-left">
-                <span>✨ Fusion AI</span>
+                <span class="kashikoi-brand-name">✨ Kashikoi AI</span>
                 <span id="assistantEngineBadge" class="assistant-engine-badge">ChatGPT-Style Hybrid</span>
-                <span id="assistantMoodBadge" class="assistant-mood-badge" aria-live="polite">😊 Warm &amp; Ready</span>
+                <span id="assistantMoodBadge" class="assistant-mood-badge" aria-live="polite">😊 Locked In &amp; Ready</span>
               </div>
               <div class="assistant-toolbar-actions">
                 <label class="sr-only" for="assistantModeSelect">AI Assistant Mode</label>
-                <select id="assistantModeSelect" aria-label="Choose AI assistant style">
-                  <option value="fusion">✨ Fusion (Expressive ChatGPT Style)</option>
-                  <option value="nba">🏀 NBA Hype Analyst &amp; Coach</option>
-                  <option value="code">💻 Code &amp; Math Mentor</option>
-                  <option value="quick">⚡ Quick &amp; Concise</option>
+                <select id="assistantModeSelect" aria-label="Choose Kashikoi AI style">
+                  <option value="kashikoi">✨ Kashikoi Smart (ChatGPT Style)</option>
+                  <option value="genz">⚡ Gen Z / Alpha Mode (Slang &amp; Vibes)</option>
+                  <option value="nba">🏀 NBA Analyst &amp; Coach</option>
+                  <option value="code">💻 Code, Math &amp; Science Mentor</option>
+                  <option value="quick">🎯 Quick &amp; Direct</option>
                 </select>
                 <button id="clearAssistantBtn" type="button" class="btn-secondary">New chat</button>
               </div>
             </div>
 
             <div class="assistant-suggestions" id="assistantSuggestions" role="group" aria-label="Suggested AI prompts">
-              <button type="button" class="assistant-chip" data-prompt="I'm super hyped for tonight's NBA game! Compare the Celtics and Lakers for me">🔥 Celtics vs Lakers</button>
-              <button type="button" class="assistant-chip" data-prompt="I had a tough day, can you cheer me up with something motivational and a basketball story?">💙 Cheer me up</button>
+              <button type="button" class="assistant-chip" data-prompt="Yo Kashikoi, am I cooked or do I have W aura? Explain what aura and rizz mean">⚡ Gen Z/Alpha Vibe Check</button>
+              <button type="button" class="assistant-chip" data-prompt="Compare the Celtics and Lakers and tell me who's more locked in">🔥 Celtics vs Lakers</button>
+              <button type="button" class="assistant-chip" data-prompt="I had a tough day, cheer me up with a comeback story">💙 Cheer me up</button>
               <button type="button" class="assistant-chip" data-prompt="Explain how black holes work like I'm 12">🌌 Black holes</button>
-              <button type="button" class="assistant-chip" data-prompt="What is True Shooting Percentage (TS%) and calculate it for 30 points on 18 FGA and 6 FTA">📊 TS% math</button>
+              <button type="button" class="assistant-chip" data-prompt="Solve 3x + 7 = 22 and calculate TS% for 30 points on 18 FGA and 6 FTA">📊 Math &amp; TS%</button>
               <button type="button" class="assistant-chip" data-prompt="Write a short hype poem about hitting a game-winning 3-pointer">✍️ Game-winner poem</button>
             </div>
 
             <div id="assistantConversation" class="assistant-conversation" role="log" aria-live="polite" aria-label="Assistant conversation">
               <div class="assistant-message assistant-reply">
                 <div class="assistant-msg-header">
-                  <span>✨ Fusion AI · 😊 Happy to meet you!</span>
+                  <span>✨ Kashikoi AI · 😊 Locked In</span>
                 </div>
                 <div class="assistant-msg-content">
-                  <p>Hey there! 👋😊 I'm <strong>NBA Hub Fusion AI</strong>. Tell me how your day is going, ask me anything about NBA hoops, math, science, coding, or life — I react right along with you and remember what we talk about!</p>
+                  <p>Hey! 👋😊 I'm <strong>Kashikoi AI</strong>. Say whatever's on your mind — I actually pay attention to every detail you tell me, remember our chat, vibe with <strong>Gen Z / Gen Alpha</strong> slang, and help with NBA, math, coding, gaming, anime, school, or life. What's good today?</p>
                 </div>
               </div>
             </div>
             <p id="assistantAccessStatus" class="assistant-access-status" role="status" aria-live="polite">
-              Fusion AI is ready — talk to me about anything! 😊🏀
+              Kashikoi AI is ready — talk to me about anything! 😊🏀
             </p>
             <form id="assistantForm" class="assistant-form">
-              <label class="sr-only" for="assistantQuestion">Ask NBA Hub Fusion AI</label>
-              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Talk to Fusion AI like ChatGPT (e.g. 'I'm nervous about my game tomorrow', 'Explain quantum physics', 'Tell me more')..." autocomplete="off" required></textarea>
+              <label class="sr-only" for="assistantQuestion">Ask Kashikoi AI</label>
+              <textarea id="assistantQuestion" rows="2" maxlength="2000" placeholder="Talk to Kashikoi AI like ChatGPT (e.g. 'My name is Alex, rate my aura', 'Explain quantum physics simply', 'What did I just say?')..." autocomplete="off" required></textarea>
               <button type="submit" class="btn-primary">Send ✨</button>
             </form>
           </div>
@@ -651,7 +656,7 @@
 
             <!-- Create Post Form (Collapsible) -->
             <div id="createPostForm" class="create-post-card" style="display: none;">
-              <h4 style="margin: 0 0 12px 0; color: #00d9ff; font-family: 'Orbitron', monospace; font-size: 15px;">📝 Share Your Post or Question</h4>
+              <h4 class="section-heading-accent" style="margin: 0 0 12px 0;">📝 Share Your Post or Question</h4>
 
               <div id="createPostMsg" style="display: none;"></div>
 
@@ -735,7 +740,7 @@
           </summary>
           <div class="section-body">
             <div class="create-post-card" style="margin-bottom: 20px;">
-              <h4 style="margin: 0 0 12px 0; color: #00d9ff; font-family: 'Orbitron', monospace; font-size: 15px;">💬 Share Your Feedback or Review</h4>
+              <h4 class="section-heading-accent" style="margin: 0 0 12px 0;">💬 Share Your Feedback or Review</h4>
               <p class="assistant-intro">All reviews are delivered to Gmail (<code>vihanrandiramj@gmail.com</code>) via Firebase Cloud Functions, or via an instant Gmail draft if Cloud Functions are not deployed yet.</p>
 
               <div id="feedbackSubmitMsg" style="display: none;"></div>
@@ -848,30 +853,6 @@
           </summary>
           <div class="section-body">
             <div id="storeList" class="store-grid"></div>
-          </div>
-        </details>
-
-        <!-- 7. Sponsors -->
-        <details id="sponsorsSection">
-          <summary>
-            <span id="sponsorsTitle">Official Partners &amp; Corporate Sponsors</span>
-            <span>▼</span>
-          </summary>
-          <div class="section-body">
-            <div class="sponsors-row">
-              <div class="sponsor-box">
-                <img src="https://uploads.onecompiler.io/44q52vut9/1793438980206/002-nike-logos-swoosh-white.jpg" alt="Nike Logo" onerror="this.src='https://placehold.co/140x90/111/fff?text=NIKE'" />
-                <p><strong>Nike</strong><br /><small>Official Sports Partner &amp; Apparel</small></p>
-              </div>
-              <div class="sponsor-box">
-                <img src="https://uploads.onecompiler.io/44q52vut9/1793438971650/images%20(1).png" alt="Wilson Logo" onerror="this.src='https://placehold.co/140x90/111/fff?text=WILSON'" />
-                <p><strong>Wilson</strong><br /><small>Official Game Ball Goods Partner</small></p>
-              </div>
-              <div class="sponsor-box">
-                <img src="https://uploads.onecompiler.io/44q52vut9/1793438988068/images.png" alt="Samsung Logo" onerror="this.src='https://placehold.co/140x90/111/fff?text=SAMSUNG'" />
-                <p><strong>Samsung</strong><br /><small>Official Mobile &amp; Display Partner</small></p>
-              </div>
-            </div>
           </div>
         </details>
 
@@ -994,7 +975,7 @@
           </div>
         </details>
 
-        <!-- 8. Contacts & Support -->
+        <!-- Contacts & Support -->
         <details id="contactsSection">
           <summary>
             <span id="contactsTitle">NBA Headquarters &amp; Fan Relations Support</span>
@@ -1007,7 +988,7 @@
           </div>
         </details>
 
-        <!-- 9. Age & Safety Verification Hub -->
+        <!-- Age & Safety Verification Hub -->
         <details id="safetyVerificationSection">
           <summary>
             <span>🛡️ Community Safety, Age Verification &amp; Fair Play Rules</span>
@@ -1039,7 +1020,7 @@
           </div>
         </details>
 
-        <!-- 10. Developer & System Administrator Panel -->
+        <!-- Developer & System Administrator Panel -->
         <details id="adminPanelSection" style="display: none;">
           <summary style="background: linear-gradient(90deg, #3d2f07, #211905); border: 1px solid #ffd700;">
             <span style="color: #ffd700;">👑 Developer &amp; System Administrator Control Panel</span>
@@ -1169,7 +1150,7 @@
           </div>
         </details>
 
-        <!-- 11. JSON Data & Firebase Uploader Section -->
+        <!-- JSON Data & Firebase Uploader Section -->
         <details id="jsonManagerSection" style="display: none;">
           <summary style="background: #10192e; border: 1px solid rgba(0, 217, 255, 0.4);">
             <span style="color: #00d9ff;">📂 JSON Data &amp; Firebase Configuration Manager (Dev Only)</span>
