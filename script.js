@@ -3537,9 +3537,7 @@ async function resolveSingleIntent(q, mode, history, ctx) {
       const term = matchedChess[0];
       return `### ♟️ Chess: ${term.replace(/\b\w/g, c => c.toUpperCase())}\n${CHESS_KNOWLEDGE[term]}`;
     }
-    if (/opening|beginner|start/i.test(lower)) {
-      return `### ♟️ Best Chess Principles & Openings\n- **Golden Rules:** Control the center (`e4`/`d4`), develop knights and bishops early, and castle quickly!\n- **Solid Openings:** Try the **Italian Game** (`1. e4 e5 2. Nf3 Nc6 3. Bc4`) as White, or the **London System** (`1. d4` + `Bf4`) for an easy setup. ♟️`;
-    }
+   return "### ♟️ Best Chess Principles & Openings\n- **Golden Rules:** Control the center (`e4`/`d4`), develop knights and bishops early, and castle quickly!\n- **Solid Openings:** Try the **Italian Game** (`1. e4 e5 2. Nf3 Nc6 3. Bc4`) as White, or the **London System** (`1. d4` + `Bf4`) for an easy setup. ♟️";
     return `♟️ **Chess talk!** Tell me the position, opening, or move you're thinking about (like *en passant*, *castling*, *forks*, or *Sicilian Defense*) and we can break it down!`;
   }
 
