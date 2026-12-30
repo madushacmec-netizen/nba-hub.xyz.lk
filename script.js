@@ -1,7 +1,8 @@
 /**
  * =====================================================
  * NBA HUB 2026 - MAIN JAVASCRIPT, CHRISTMAS THEME,
- * EXPRESSIVE CHATGPT-STYLE FUSION AI, reCAPTCHA & FIREBASE
+ * KASHIKOI AI (CHATGPT-STYLE + GEN Z / ALPHA + ANYTHING),
+ * reCAPTCHA & FIREBASE
  * =====================================================
  */
 
@@ -206,12 +207,6 @@ const translations = {
       { text: "Spalding Street Graffiti Edition: Deep rubber channels designed for outdoor pavement durability.", link: "Shop Street", url: "https://www.spalding.com" },
       { text: "Nike NBA Authentic City Edition Jerseys: Dri-FIT ADV licensed jerseys from all 30 NBA teams.", link: "Shop Jerseys", url: "https://store.nba.com" }
     ],
-    sponsorsTitle: "Official Partners & Corporate Sponsors",
-    sponsors: [
-      "Nike - Official Global On-Court Apparel Partner ('Just Do It')",
-      "Wilson - Official Basketball Provider of the NBA & WNBA ('Always Wilson')",
-      "Samsung - Official Display & Mobile Technology Partner ('Do What You Can't')"
-    ],
     contactsTitle: "NBA Headquarters & Fan Relations Support",
     contacts: [
       "📞 NBA League Pass Live Streaming Support Hotline: 1-844-622-8550 (Daily 9:00 AM - 1:00 AM ET)",
@@ -233,7 +228,6 @@ const translations = {
     teamsTitle: "Franquicias de la NBA (30 Equipos)",
     arenasTitle: "Arenas de la NBA y Direcciones en Vivo",
     storeTitle: "Tienda Oficial de la NBA: Ropa y Balones",
-    sponsorsTitle: "Patrocinadores Oficiales de la NBA",
     contactsTitle: "Sede de la NBA y Atención al Aficionado"
   },
   fr: {
@@ -248,7 +242,6 @@ const translations = {
     teamsTitle: "Franchises NBA (30 Équipes)",
     arenasTitle: "Arènes NBA et Itinéraires",
     storeTitle: "Boutique Officielle NBA",
-    sponsorsTitle: "Partenaires Officiels",
     contactsTitle: "Siège NBA & Service Fan"
   },
   de: {
@@ -263,7 +256,6 @@ const translations = {
     teamsTitle: "NBA-Teams (30 Teams)",
     arenasTitle: "NBA-Arenen & Routenführung",
     storeTitle: "Offizieller NBA-Shop",
-    sponsorsTitle: "Offizielle Sponsoren",
     contactsTitle: "NBA-Zentrale & Kundenservice"
   },
   pt: {
@@ -278,7 +270,6 @@ const translations = {
     teamsTitle: "Franquias da NBA (30 Equipes)",
     arenasTitle: "Arenas da NBA e Rotas",
     storeTitle: "Loja Oficial da NBA",
-    sponsorsTitle: "Patrocinadores Oficiais",
     contactsTitle: "Sede da NBA & Atendimento"
   },
   ja: {
@@ -293,7 +284,6 @@ const translations = {
     teamsTitle: "NBA全30チーム一覧",
     arenasTitle: "NBAアリーナとマップ・ナビゲーション",
     storeTitle: "公式NBAストア：ボール＆ギア",
-    sponsorsTitle: "公式オフィシャルパートナー",
     contactsTitle: "NBA本部・カスタマーサポート"
   },
   si: {
@@ -308,7 +298,6 @@ const translations = {
     teamsTitle: "NBA කණ්ඩායම් (කණ්ඩායම් 30)",
     arenasTitle: "NBA ක්‍රීඩාංගණ සහ මාර්ග විස්තර",
     storeTitle: "නිල NBA වෙළඳසැල: ක්‍රීඩා භාණ්ඩ",
-    sponsorsTitle: "නිල අනුග්‍රාහකයන්",
     contactsTitle: "NBA මූලස්ථානය සහ පාරිභෝගික සහාය"
   }
 };
@@ -924,7 +913,6 @@ function setLanguage(lang) {
   updateText("teamsTitle", trans.teamsTitle || fallback.teamsTitle);
   updateText("arenasTitle", trans.arenasTitle || fallback.arenasTitle);
   updateText("storeTitle", trans.storeTitle || fallback.storeTitle);
-  updateText("sponsorsTitle", trans.sponsorsTitle || fallback.sponsorsTitle);
   updateText("contactsTitle", trans.contactsTitle || fallback.contactsTitle);
 
   const factPara = document.getElementById("factPara");
@@ -1123,7 +1111,6 @@ function setupAuthListeners() {
       return;
     }
 
-    // Automatically switch back to Firebase and initialize if config exists
     if (!isLiveMode() && getStoredFirebaseConfig()) {
       setAuthMode("firebase", true);
       const connected = await initFirebase();
@@ -1397,10 +1384,10 @@ function setupAuthListeners() {
 
     if (assistantAccessStatus) {
       assistantAccessStatus.textContent = canUseCloudAI
-        ? "Cloud ChatGPT + Expressive Fusion AI Ready — talk to me anytime! 😊"
-        : "Expressive Fusion AI Ready (ChatGPT-style feelings, reactions & live knowledge) 😊";
+        ? "Cloud ChatGPT + Kashikoi AI Ready — talk to me anytime! 😊"
+        : "Kashikoi AI Ready (ChatGPT-style memory, Gen Z/Alpha vibes & live knowledge) 😊";
     }
-    if (assistantEngineBadge) assistantEngineBadge.textContent = canUseCloudAI ? "Cloud + Fusion AI" : "ChatGPT-Style Hybrid";
+    if (assistantEngineBadge) assistantEngineBadge.textContent = canUseCloudAI ? "Cloud + Kashikoi AI" : "ChatGPT-Style Hybrid";
 
     if (user) {
       updateMemberCount(user, live);
@@ -2839,16 +2826,13 @@ function setupThemesAndSnow() {
 }
 
 /* -----------------------------------------------------
- * 16. EXPRESSIVE CHATGPT-STYLE FUSION AI + EMOJI FEELINGS
+ * 16. KASHIKOI AI (CHATGPT-STYLE + GEN Z/ALPHA + MEMORY + ANYTHING)
  * ----------------------------------------------------- */
 function setupSiteFavicon() {
   const link = document.getElementById("siteFavicon");
   if (!link) return;
   const img = new Image();
-  img.onload = () => {
-    link.type = "image/png";
-    link.href = "hub-logo.png";
-  };
+  img.onload = () => { link.type = "image/png"; link.href = "hub-logo.png"; };
   img.src = "hub-logo.png";
 }
 
@@ -2937,8 +2921,23 @@ function safeMathEvaluate(expr) {
   } catch { return null; }
 }
 
+function solveLinearEquation(q) {
+  const m = q.match(/(?:solve\s+)?(-?\d*(?:\.\d+)?)x\s*([+-]\s*\d+(?:\.\d+)?)?\s*=\s*(-?\d+(?:\.\d+)?)/i);
+  if (!m) return null;
+  const aStr = m[1];
+  const a = (aStr === "" || aStr === "+") ? 1 : (aStr === "-" ? -1 : Number(aStr));
+  const b = m[2] ? Number(m[2].replace(/\s+/g, "")) : 0;
+  const c = Number(m[3]);
+  if (!Number.isFinite(a) || a === 0 || !Number.isFinite(b) || !Number.isFinite(c)) return null;
+  const x = (c - b) / a;
+  const xFormatted = Number.isInteger(x) ? x : Number(x.toFixed(4));
+  return { expr: `${m[0].replace(/^solve\s+/i, "")}`, steps: `${a}x = ${c - b}`, ans: xFormatted };
+}
+
 function solveWordMath(question) {
   const q = question.trim();
+  const alg = solveLinearEquation(q);
+  if (alg) return { expr: alg.expr, ans: `x = ${alg.ans} (${alg.steps})` };
   const pctMatch = q.match(/(-?\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(-?\d+(?:\.\d+)?)/i);
   if (pctMatch) {
     const pct = Number(pctMatch[1]), base = Number(pctMatch[2]);
@@ -2963,6 +2962,56 @@ function makeTimeoutSignal(ms) {
   return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
 }
 
+const GENZ_ALPHA_LEXICON = {
+  "aura": "Your unspoken cool factor, presence, or main-character energy. Doing something clutch = +1000 aura; tripping in public = -500 aura.",
+  "rizz": "Charisma, charm, or smooth talking (short for 'charisma'). Example: 'Unspoken rizz.'",
+  "sigma": "A confident, independent lone-wolf or high-achiever vibe (often used both seriously and as a meme).",
+  "skibidi": "A pure Gen Alpha nonsense/meme word from the Skibidi Toilet series — can mean cool, weird, chaotic, or just playful brainrot.",
+  "cooked": "Doomed, exhausted, or in big trouble (e.g., 'I didn't study, I'm cooked'). Meanwhile, 'let him cook' means let someone do their thing because they're snapping!",
+  "let him cook": "Don't interrupt — let that person keep going because they're creating something elite!",
+  "no cap": "No lie / for real / 100% honest ('cap' = a lie or exaggeration).",
+  "cap": "A lie or fake hype. 'Stop the cap' = stop lying.",
+  "fr": "Short for 'for real' — meaning genuinely or I agree.",
+  "ong": "Short for 'on God' — meaning I swear / seriously.",
+  "icl": "Short for 'I can't lie' — used before sharing an honest opinion.",
+  "ts": "Gen Z/Alpha shorthand for 'this' or 'this stuff'.",
+  "pmo": "Stands for 'pisses me off' / annoys me.",
+  "lowkey": "Quietly, kind of, or secretly ('I lowkey like that team').",
+  "highkey": "Very obviously, openly, or strongly ('That dunk was highkey insane').",
+  "mid": "Average, mediocre, nothing special.",
+  "peak": "Top-tier, absolute best, elite quality.",
+  "valid": "Respectable, accurate, or approved ('That take is valid').",
+  "bet": "Okay, deal, sounds good, or for sure!",
+  "bussin": "Extremely good — usually about food, or anything awesome.",
+  "slay": "Crushing it, looking amazing, or doing a fantastic job.",
+  "glazing": "Over-praising or hyping someone up way too much.",
+  "ratio": "When a reply gets more likes than the original post, meaning the crowd disagreed with the original.",
+  "npc": "Acting robotic, scripted, or following the crowd without thinking (like a video game Non-Playable Character).",
+  "delulu": "Short for delusional — playfully dreaming way too big ('delulu is the solulu').",
+  "crash out": "Losing your temper or going completely wild over something.",
+  "locked in": "100% focused, zero distractions, ready to dominate.",
+  "touch grass": "Go outside and take a break from screens/the internet.",
+  "sus": "Suspicious or sketchy (popularized by Among Us).",
+  "ohio": "Gen Alpha meme slang for something bizarre, chaotic, or cursed.",
+  "fanum tax": "Playfully stealing a bite of your friend's food.",
+  "mewing": "A jawline/tongue-posture trend turned into a meme about staying silent and looking sharp.",
+  "brainrot": "Chaotic, chronically-online Gen Alpha memes and nonstop internet slang.",
+  "type shi": "Agreeing with a vibe or situation ('we locked in all summer, type shi').",
+  "ate": "Completely nailed it / crushed a performance ('she ate and left no crumbs').",
+  "it's giving": "It gives off the vibe of something ('it's giving championship energy').",
+  "pookie": "Affectionate, cute nickname for a best friend or favorite person.",
+  "chalant": "Showing clear effort/emotion (opposite of 'nonchalant').",
+  "nonchalant": "Acting totally chill, unbothered, and effortlessly cool."
+};
+
+function findSlangTermsInText(text) {
+  const lower = text.toLowerCase();
+  return Object.keys(GENZ_ALPHA_LEXICON).filter(term => {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i").test(lower);
+  });
+}
+
 const GENERIC_NON_LOOKUP_WORDS = new Set([
   "fun", "good", "bad", "cool", "nice", "great", "ok", "okay", "yes", "no", "maybe", "real", "fake",
   "true", "false", "smart", "funny", "bored", "boring", "happy", "sad", "mad", "angry", "fine",
@@ -2973,7 +3022,7 @@ function extractCleanTopics(queryText) {
   const rawClean = queryText.replace(/[?!.]+$/g, "").trim();
   const stripped = rawClean
     .replace(/^(?:please\s+)?(?:can you|could you|would you|do you know|tell me|explain|define|describe|give me)\s+/i, "")
-    .replace(/\blike i(?:'m| am)\s+\d+\b|\bin simple terms\b|\bsimply\b/gi, "")
+    .replace(/\blike i(?:'m| am)\s+\d+\b|\bin simple terms\b|\bsimply\b|\bshort(?:ly)?\b|\bbriefly\b/gi, "")
     .replace(/^(?:about|how|why|when|where|who|what)\s+(?:is|are|was|were|did|does|do|can|could|would|should|many|much|tall|fast|far|old|long|big|heavy)?\s*/i, "")
     .replace(/^(?:what's|who's|where's|when's|why's|how's)\s+/i, "")
     .replace(/^(?:the\s+)?(?:meaning|definition|history|height|age|capital|population|speed|size)\s+of\s+/i, "")
@@ -3007,10 +3056,30 @@ function pickDirectSentence(question, extract) {
   return { direct: sentences[bestIndex], rest: sentences.filter((_, idx) => idx !== bestIndex).slice(0, 3) };
 }
 
+async function fetchDictionaryDefinition(word) {
+  const clean = word.replace(/[^a-zA-Z-]/g, "").trim();
+  if (!clean || clean.length < 2 || clean.length > 32) return null;
+  try {
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`, { signal: makeTimeoutSignal(4500) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const entry = Array.isArray(data) ? data[0] : null;
+    const meaning = entry?.meanings?.[0];
+    const def = meaning?.definitions?.[0]?.definition;
+    if (!def) return null;
+    return {
+      word: entry.word || clean,
+      pos: meaning.partOfSpeech || "noun",
+      definition: def,
+      example: meaning.definitions[0].example || ""
+    };
+  } catch { return null; }
+}
+
 async function fetchWikipediaSummary(queryText) {
   const candidates = extractCleanTopics(queryText);
   if (!candidates.length) return null;
-  const userAskedMedia = /\b(song|album|band|singer|rapper|music|movie|film|tv|show|series|game|book)\b/i.test(queryText);
+  const userAskedMedia = /\b(song|album|band|singer|rapper|music|movie|film|tv|show|series|game|anime|manga|book)\b/i.test(queryText);
 
   for (const term of candidates) {
     try {
@@ -3022,7 +3091,7 @@ async function fetchWikipediaSummary(queryText) {
 
       const filteredHits = hits.filter(h => {
         if (/\(disambiguation\)/i.test(h.title) || /may refer to:/i.test(h.snippet || "")) return false;
-        if (!userAskedMedia && /\((?:song|album|band|film|tv series|single|ep)\)/i.test(h.title)) return false;
+        if (!userAskedMedia && /\((?:song|album|band|single|ep)\)/i.test(h.title)) return false;
         return true;
       });
       const pickedTitles = (filteredHits.length ? filteredHits : hits).slice(0, 3).map(h => h.title);
@@ -3049,212 +3118,290 @@ function detectUserEmotion(text) {
   if (/😢|😭|💔|😞|😔|🥺|\b(?:sad|depressed|lonely|cry|crying|upset|hurt|heartbroken|tough day|bad day|rough day|down|unhappy|cheer me up)\b/i.test(lower)) {
     return { mood: "empathetic", badge: "💙 Caring & Supportive", headerTag: "💙 Here for you", opener: "Aww, I hear you 💙 Sending you a big virtual hug! 🫂" };
   }
-  if (/😰|😟|😨|\b(?:nervous|anxious|scared|worried|stressed|overwhelmed|afraid|give up|can't do|hard to)\b/i.test(lower)) {
-    return { mood: "encouraging", badge: "💪 Encouraging", headerTag: "💪 Got your back", opener: "Take a deep breath — you've totally got this! 💪✨" };
+  if (/😰|😟|😨|\b(?:nervous|anxious|scared|worried|stressed|overwhelmed|afraid|give up|can't do|hard to|cooked)\b/i.test(lower)) {
+    return { mood: "encouraging", badge: "💪 Locked In With You", headerTag: "💪 Got your back", opener: "Deep breath — you are NOT cooked, you've totally got this! 💪✨" };
   }
-  if (/😂|🤣|💀|😆|\b(?:lol|lmao|haha|hehe|rofl|funny|hilarious|joke)\b/i.test(lower)) {
-    return { mood: "laughing", badge: "😂 Laughing", headerTag: "😂 Haha!", opener: "Haha love that energy! 😂🔥" };
+  if (/😂|🤣|💀|😆|\b(?:lol|lmao|haha|hehe|rofl|funny|hilarious|joke|brainrot|skibidi)\b/i.test(lower)) {
+    return { mood: "laughing", badge: "💀😂 Laughing", headerTag: "😂 Haha!", opener: "Haha I'm weak 😂🔥" };
   }
-  if (/🔥|🚀|🎉|🏆|🤩|\b(?:hyped|hype|excited|let's go|lets go|omg|wow|insane|crazy|goat|clutch|buzzer)\b/i.test(lower) || /!!+/.test(text)) {
-    return { mood: "excited", badge: "🔥 Hyped!", headerTag: "🔥 Fired up!", opener: "YESSS!! 🔥🏀 Love that energy — let's dive right in!" };
+  if (/🔥|🚀|🎉|🏆|🤩|\b(?:hyped|hype|excited|let's go|lets go|omg|wow|insane|crazy|goat|clutch|buzzer|aura|rizz|sigma|peak|bussin|slay|ate)\b/i.test(lower) || /!!+/.test(text)) {
+    return { mood: "excited", badge: "🔥 +1000 Aura!", headerTag: "🔥 Fired up!", opener: "YESSS!! 🔥🏀 Immaculate energy — let's lock in!" };
   }
-  if (/😊|❤️|💖|🙌|👏|\b(?:happy|awesome|amazing|love|great|thank|thx|cool|sweet|nice)\b/i.test(lower)) {
-    return { mood: "happy", badge: "😊 Happy & Warm", headerTag: "😊 Smiling", opener: "That makes me so happy to hear! 😊✨" };
+  if (/😊|❤️|💖|🙌|👏|\b(?:happy|awesome|amazing|love|great|thank|thx|cool|sweet|nice|valid|bet|w)\b/i.test(lower)) {
+    return { mood: "happy", badge: "😊 W Vibes", headerTag: "😊 Smiling", opener: "Love to hear that! 😊✨" };
   }
-  if (/😡|😤|🤬|\b(?:angry|mad|annoyed|hate|frustrated|unfair|terrible|worst|ignoring)\b/i.test(lower)) {
-    return { mood: "calm", badge: "🤝 Understanding", headerTag: "🤝 Listening", opener: "I totally get why that feels frustrating 🤝 Let's sort it out together." };
+  if (/😡|😤|🤬|\b(?:angry|mad|annoyed|hate|frustrated|unfair|terrible|worst|ignoring|pmo|crash out)\b/i.test(lower)) {
+    return { mood: "calm", badge: "🤝 Listening", headerTag: "🤝 Hear you loud & clear", opener: "I totally get why that feels frustrating 🤝 I'm paying full attention — let's handle it." };
   }
   if (/\?$|^(?:why|how|what|who|when|where|explain|compare)\b/i.test(lower)) {
-    return { mood: "curious", badge: "🤔 Thoughtful", headerTag: "🤔 Great question!", opener: "Ooh, great question! 🤔💡 Here's how it breaks down:" };
+    return { mood: "curious", badge: "🧠 Locked In", headerTag: "🤔 Great question!", opener: "Great question! 🤔💡 Here's the breakdown:" };
   }
-  return { mood: "warm", badge: "😊 Warm & Ready", headerTag: "✨ Fusion AI", opener: "Hey! 😊 Let's look into that together:" };
+  return { mood: "warm", badge: "😊 Warm & Ready", headerTag: "✨ Kashikoi AI", opener: "Got it! 😊 Let's look at that:" };
 }
 
 function getBasketballCoachingAnswer(lower) {
   if (/shoot|shooting|jumper|3.?point|three.?point|free throw|form|arc|release/i.test(lower)) {
-    return `### 🏀 Shooting Form & Range Blueprint\nGreat shooters are built on repeatable mechanics! Try this step-by-step:\n- **BEEF Method:** **B**alance (feet shoulder-width), **E**yes locked on the rim, **E**lbow tucked straight under the ball, **F**ollow-through (snap your wrist & hold the "cookie jar" until it drops).\n- **Power From Your Legs:** Bend your knees smoothly and transfer energy upward from your hips — never heave with just your arms.\n- **Swish Routine:** Start with **25 one-hand form shots** 3 feet from the rim before stepping out to mid-range and threes.\n\nWant me to build you a **15-minute daily shooting drill**? 🔥`;
+    return `### 🏀 Shooting Form & Range Blueprint\n- **BEEF Method:** **B**alance (feet shoulder-width), **E**yes locked on the rim, **E**lbow tucked under the ball, **F**ollow-through (snap your wrist and hold it).\n- **Power From Your Legs:** Bend your knees smoothly and drive upward from your hips.\n- **Daily Routine:** 25 one-hand form shots close to the rim before stepping back to threes.\n\nWant a **15-minute shooting drill**? 🔥`;
   }
   if (/dribble|dribbling|handle|handles|crossover|ball handling/i.test(lower)) {
-    return `### 🏀 Pro Ball-Handling Guide\nLet's tighten up those handles! ⚡\n- **Stay Low & Use Fingertips:** Drop your hips into an athletic stance and pound the ball using your finger pads (not your palms).\n- **Eyes Up Always:** Scan the court ahead instead of looking down at the basketball.\n- **Combo Drill (5 mins):** 30s hard right-hand pounds → 30s left-hand → 60s low crossovers → 60s between-the-legs → 60s behind-the-back.\n\nAsk me for **ankle-breaker move combos** if you want the next level! 😎🏀`;
+    return `### 🏀 Pro Ball-Handling Guide\n- **Stay Low & Use Fingertips:** Pound the ball using your finger pads, not your palms.\n- **Eyes Up Always:** Read the floor ahead instead of looking down.\n- **5-Min Combo:** 30s hard right pounds → 30s left → 60s crossovers → 60s between-the-legs → 60s behind-the-back.\n\nWant **ankle-breaker combos** next? 😎🏀`;
   }
   if (/defense|defend|steal|block|guarding/i.test(lower)) {
-    return `### 🏀 Lockdown Defense Tips\nDefense wins championships! 🛡️\n- **Athletic Base:** Stay low on the balls of your feet and slide laterally without crossing your feet.\n- **Watch the Hips:** Ball handlers fake with their eyes and shoulders, but their hips never lie!\n- **Verticality:** Contest shots with straight-up arms so you avoid cheap fouls.\n\nWho's your favorite NBA defender to model your game after? 👀`;
+    return `### 🏀 Lockdown Defense Tips\n- **Athletic Base:** Stay on the balls of your feet and slide laterally without crossing your feet.\n- **Watch the Hips:** Hips don't lie on crossovers.\n- **Verticality:** Contest straight up to avoid cheap fouls. 🛡️`;
   }
   if (/jump|vertical|dunk|athletic|conditioning|stamina/i.test(lower)) {
-    return `### 🏀 Vertical Jump & Conditioning Plan\nTime to add some bounce! 🚀\n- **Explosive Plyos:** Box jumps, broad jumps, and quick pogo hops (3 sets of 8–10).\n- **Leg Strength:** Squats, lunges, and single-leg calf raises build the force you push off the floor with.\n- **Recovery:** Stretch, hydrate, and get 8–9 hours of sleep — muscles grow stronger while you rest! 💪`;
-  }
-  if (/position|point guard|shooting guard|small forward|power forward|center/i.test(lower) && /basketball|nba/i.test(lower)) {
-    return `### 🏀 The 5 Basketball Positions\n- **Point Guard (1):** Floor general, ball-handler, and playmaker.\n- **Shooting Guard (2):** Perimeter scorer, shooter, and wing defender.\n- **Small Forward (3):** Versatile two-way wing.\n- **Power Forward (4):** Rebounder, screener, and stretch scorer.\n- **Center (5):** Paint anchor, rim protector, and rebounder.\n\nWhich position do you play (or want to play)? 🏀`;
+    return `### 🏀 Vertical Jump & Conditioning\n- **Plyos:** Box jumps, broad jumps, pogo hops (3×8–10).\n- **Strength:** Squats, lunges, and calf raises.\n- **Recovery:** Hydrate and sleep 8–9 hours so your legs bounce back! 🚀`;
   }
   return null;
 }
 
 function getCodingAnswer(lower) {
-  if (!/(how to|example|code|snippet|write|create|fix|error|bug|syntax|function|script)/i.test(lower)) return null;
+  if (!/(how to|example|code|snippet|write|create|fix|error|bug|syntax|function|script|javascript|python|html|css)/i.test(lower)) return null;
   if (/fetch|api|async/i.test(lower)) {
-    return `### 💻 Clean JavaScript \`fetch()\` Pattern\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\`\n- Checking \`response.ok\` catches 404/500 responses cleanly. Need an example with \`POST\` or error handling? 😊`;
+    return `### 💻 Clean JavaScript \`fetch()\` Pattern\n\`\`\`javascript\nasync function loadData(url) {\n  const response = await fetch(url);\n  if (!response.ok) throw new Error(\`HTTP \${response.status}\`);\n  return await response.json();\n}\n\`\`\``;
   }
   if (/html|button|webpage|page/i.test(lower)) {
-    return `### 💻 Interactive HTML + JS Button\n\`\`\`html\n<button id="myBtn">Click Me 🏀</button>\n<script>\n  document.getElementById("myBtn").addEventListener("click", () => {\n    alert("Swish! Button clicked! 🔥");\n  });\n</script>\n\`\`\`\nWant me to style that button with CSS glow too? ✨`;
+    return `### 💻 Interactive HTML + JS Button\n\`\`\`html\n<button id="myBtn">Click Me 🏀</button>\n<script>\n  document.getElementById("myBtn").addEventListener("click", () => {\n    alert("Swish! Button clicked!");\n  });\n</script>\n\`\`\``;
   }
   if (/python/i.test(lower)) {
-    return `### 💻 Clean Python Example\n\`\`\`python\ndef greet(name):\n    return f"Hey {name}, ready to hoop? 🏀"\n\nfor player in ["Curry", "Jordan", "Jokic"]:\n    print(greet(player))\n\`\`\`\nTell me what you're building in Python and I'll help! 💻`;
+    return `### 💻 Clean Python Example\n\`\`\`python\ndef greet(name):\n    return f"Hey {name}, ready to hoop?"\n\nfor player in ["Curry", "Jordan", "Jokic"]:\n    print(greet(player))\n\`\`\``;
   }
   if (/css|center|flexbox|grid/i.test(lower)) {
-    return `### 💻 Center Anything in CSS (Flexbox)\n\`\`\`css\n.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  min-height: 100vh;\n}\n\`\`\`\nSuper clean and works everywhere! 🎨`;
+    return `### 💻 Center Anything in CSS (Flexbox)\n\`\`\`css\n.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  min-height: 100vh;\n}\n\`\`\``;
   }
   return null;
 }
 
-const assistantMemory = { lastTopic: "", lastExtract: "", lastMood: "warm" };
+const kashikoiMemory = {
+  userName: "",
+  userTeam: "",
+  favPlayer: "",
+  notes: [],
+  lastTopic: "",
+  lastExtract: "",
+  lastMood: "warm",
+  preferredTone: "",
+  noEmojis: false
+};
 
-async function buildFusionLocalReply(question, mode, history) {
-  const q = question.trim();
+function parseUserConstraintsAndMemory(q, history) {
+  const lower = q.toLowerCase();
+  const constraints = {
+    short: /\b(short|brief|tldr|one sentence|keep it short|quick answer)\b/i.test(lower),
+    bullets: /\b(bullet|bullets|list|points)\b/i.test(lower),
+    noEmojis: kashikoiMemory.noEmojis || /\b(no emoji|no emojis|without emojis|stop using emojis)\b/i.test(lower),
+    allowEmojis: /\b(use emojis|add emojis|more emojis)\b/i.test(lower),
+    genz: /\b(gen z|gen alpha|slang|brainrot|sigma|rizz mode|talk like gen)\b/i.test(lower),
+    serious: /\b(be serious|serious tone|professional|no slang|normal tone)\b/i.test(lower),
+    simple: /\b(like i(?:'m| am)\s*\d+|eli5|simple terms|simply|for kids)\b/i.test(lower)
+  };
+  if (constraints.allowEmojis) { kashikoiMemory.noEmojis = false; constraints.noEmojis = false; }
+  else if (/\b(no emoji|no emojis|without emojis|stop using emojis)\b/i.test(lower)) { kashikoiMemory.noEmojis = true; }
+  if (constraints.genz) kashikoiMemory.preferredTone = "genz";
+  if (constraints.serious) kashikoiMemory.preferredTone = "serious";
+
+  // Capture user name, favorite player, or explicit "remember ..." facts
+  const nameMatch = q.match(/\b(?:my name is|call me|i(?:'m| am) named)\s+([a-zA-Z][a-zA-Z0-9_-]{1,24})/i);
+  if (nameMatch) kashikoiMemory.userName = nameMatch[1];
+
+  const rememberMatch = q.match(/\bremember(?:\s+that)?\s+(.+)/i);
+  if (rememberMatch) {
+    const note = rememberMatch[1].trim().slice(0, 180);
+    if (note && !kashikoiMemory.notes.includes(note)) {
+      kashikoiMemory.notes.push(note);
+      if (kashikoiMemory.notes.length > 8) kashikoiMemory.notes.shift();
+    }
+  }
+
+  const favPlayerMatch = q.match(/\b(?:my fav(?:orite)? player is|i love watching)\s+([a-zA-Z .'-]{3,30})/i);
+  if (favPlayerMatch) kashikoiMemory.favPlayer = favPlayerMatch[1].trim();
+
+  // Check if user wants recall of previous messages
+  const priorUserMsgs = history.slice(0, -1).filter(m => m.role === "user").map(m => m.content);
+  return { constraints, rememberMatch, priorUserMsgs };
+}
+
+function stripEmojis(text) {
+  return text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/  +/g, " ").trim();
+}
+
+function applyToneAndConstraints(text, mode, constraints) {
+  let out = text;
+  const wantGenZ = mode === "genz" || (kashikoiMemory.preferredTone === "genz" && !constraints.serious);
+
+  if (wantGenZ && !/gen z.*lexicon/i.test(out)) {
+    out = `${out}\n\n*(No cap, hope that hits — keep locked in! W vibes fr ⚡)*`;
+  }
+  if (constraints.short) {
+    const lines = out.split("\n").filter(l => l.trim());
+    if (lines.length > 4) out = lines.slice(0, 4).join("\n");
+  }
+  if (constraints.noEmojis) {
+    out = stripEmojis(out);
+  }
+  return out;
+}
+
+async function resolveSingleIntent(q, mode, history, ctx) {
   const lower = q.toLowerCase();
   const emotion = detectUserEmotion(q);
-  assistantMemory.lastMood = emotion.mood;
-
   const user = getActiveUser();
-  const firstName = user?.displayName ? user.displayName.split(" ")[0] : "";
+  const firstName = kashikoiMemory.userName || (user?.displayName ? user.displayName.split(" ")[0] : "");
   const userMeta = user ? getUserProfileMeta(user.uid) : {};
-  const favTeam = userMeta.favoriteTeam && userMeta.favoriteTeam !== "All-NBA / League Fan" ? userMeta.favoriteTeam : "";
+  const favTeam = kashikoiMemory.userTeam || (userMeta.favoriteTeam && userMeta.favoriteTeam !== "All-NBA / League Fan" ? userMeta.favoriteTeam : "");
 
-  if (!q) return { text: "Hey! 😊 Type anything you'd like to talk about — I'm right here!", emotion };
+  // Explicit memory / recall checks (never ignore what the user said!)
+  if (/\b(?:what did i (?:just )?say|did you read|are you ignoring|you ignored|what was my (?:last )?(?:message|question))\b/i.test(lower)) {
+    const prev = ctx.priorUserMsgs.slice(-3);
+    if (!prev.length) return `I'm reading every word right now! This is your first message in this chat: **"${q}"**. Tell me what you want to dive into! 😊`;
+    return `I'm definitely listening! 👀 Here's what you said earlier in our chat:\n${prev.map((m, idx) => `- **Message ${idx + 1}:** "${m}"`).join("\n")}\n\nWhich part would you like me to focus on or go deeper into?`;
+  }
 
-  // 1. Follow-up elaboration / simplify / summarize
-  if (/^(?:tell me more|continue|elaborate|why\??|more details?|explain more|what else\??|go on|simpler|explain simpler|summarize|tldr)$/i.test(lower) && (assistantMemory.lastTopic || history.length > 1)) {
-    const topicToUse = assistantMemory.lastTopic || [...history].reverse().find((m, idx) => idx > 0 && m.role === "user")?.content || "";
+  if (/\b(?:what(?:'s| is) my name|who am i|do you remember me)\b/i.test(lower)) {
+    const parts = [];
+    if (firstName) parts.push(`Your name is **${firstName}**!`);
+    if (favTeam) parts.push(`You rep the **${favTeam}**.`);
+    if (kashikoiMemory.favPlayer) parts.push(`Your favorite player is **${kashikoiMemory.favPlayer}**.`);
+    if (kashikoiMemory.notes.length) parts.push(`You asked me to remember: ${kashikoiMemory.notes.map(n => `"${n}"`).join(", ")}.`);
+    return parts.length ? `${parts.join(" ")} 😊` : `You haven't told me your name yet! Say *"my name is [Your Name]"* and I'll remember it. 😊`;
+  }
+
+  if (ctx.rememberMatch && q.split(/[.!?]/).filter(Boolean).length <= 1) {
+    return `Locked in! 🧠✅ I'll remember: **"${ctx.rememberMatch[1].trim()}"**. Ask me about it anytime in this chat!`;
+  }
+
+  if (/\b(?:my name is|call me|i(?:'m| am) named)\b/i.test(lower) && q.split(/\s+/).length <= 6) {
+    return `Nice to meet you, **${kashikoiMemory.userName}**! 👋😊 I'll remember your name for our whole chat. What's on your mind?`;
+  }
+
+  // Follow-up elaboration / pronoun resolution
+  if (/^(?:tell me more|continue|elaborate|why\??|more details?|explain more|what else\??|go on|simpler|explain simpler|summarize|tldr)$/i.test(lower) && (kashikoiMemory.lastTopic || history.length > 1)) {
+    const topicToUse = kashikoiMemory.lastTopic || [...history].reverse().find((m, idx) => idx > 0 && m.role === "user")?.content || "";
     if (topicToUse) {
       const wikiFollow = await fetchWikipediaSummary(topicToUse);
       if (wikiFollow) {
-        assistantMemory.lastTopic = wikiFollow.title;
-        assistantMemory.lastExtract = wikiFollow.extract;
+        kashikoiMemory.lastTopic = wikiFollow.title;
+        kashikoiMemory.lastExtract = wikiFollow.extract;
         const sentences = wikiFollow.extract.split(/(?<=[.!?])\s+/).filter(Boolean);
         if (/simpler|summarize|tldr/i.test(lower)) {
-          return { text: `${emotion.opener}\n\n### ✨ Simple Summary: ${wikiFollow.title}\n${sentences.slice(0, 2).join(" ")}\n\nDid that make it clearer, or want to explore another part of it? 😊`, emotion };
+          return `### ✨ Simple Summary: ${wikiFollow.title}\n${sentences.slice(0, 2).join(" ")}\n\nClearer now, or want to explore another angle? 😊`;
         }
-        return { text: `Love the curiosity! 💡 Here's a deeper look at **${wikiFollow.title}**:\n\n${sentences.slice(0, 5).join(" ")}\n\n- **Source:** ${wikiFollow.url}\n\nWant me to quiz you on this or compare it with something else? 🧠`, emotion };
+        return `### 💡 Deeper Look: ${wikiFollow.title}\n${sentences.slice(0, 5).join(" ")}\n\n- **Source:** ${wikiFollow.url}`;
       }
     }
   }
 
-  // 2. Emotional support / encouragement / tough day
-  if (emotion.mood === "empathetic" || /cheer me up|sad|tough day|bad day|lonely|upset/i.test(lower)) {
-    let story = `Even the greatest legends missed thousands of shots before winning championships — **Michael Jordan** was cut from his varsity team, and **Stephen Curry** was overlooked by big colleges. One tough day never defines your story! 💙`;
-    if (/story|basketball/i.test(lower) || !/math|code/i.test(lower)) {
-      return {
-        text: `${emotion.opener}\n\n${story}\n\nTake things one play at a time today:\n- Drink a glass of water and stretch your shoulders 🌿\n- Focus on just **one small win** next ✨\n- Remember: storms pass, and your comeback is always stronger than the setback 💪🏀\n\nWant to talk about what's on your mind, or want a funny joke or quick trivia game to lift your spirits? 😊`,
-        emotion
-      };
+  // Pronoun follow-ups ("how tall is he?", "when was it founded?", "what about X?")
+  let resolvedQuery = q;
+  if (kashikoiMemory.lastTopic && /\b(?:he|she|it|they|him|her|them|that|this)\b/i.test(lower) && q.split(/\s+/).length <= 10) {
+    resolvedQuery = q.replace(/\b(?:he|she|it|they|him|her|them|that)\b/gi, kashikoiMemory.lastTopic);
+  }
+  const whatAboutMatch = q.match(/^(?:what|how)\s+about\s+(.+)\??$/i);
+  if (whatAboutMatch) resolvedQuery = whatAboutMatch[1].trim();
+
+  // Gen Z / Gen Alpha slang understanding, definitions & vibe checks
+  const matchedSlang = findSlangTermsInText(q);
+  if (/\b(?:what does|meaning of|explain|define)\b/i.test(lower) && matchedSlang.length) {
+    return `### ⚡ Gen Z / Gen Alpha Slang Breakdown\n${matchedSlang.map(t => `- **${t}:** ${GENZ_ALPHA_LEXICON[t]}`).join("\n")}\n\nWant more Gen Z/Alpha slang or examples? 😄`;
+  }
+  if (/\b(?:am i cooked|rate my aura|do i have rizz|give me aura|vibe check|w or l)\b/i.test(lower)) {
+    const score = Math.floor(Math.random() * 900) + 100;
+    const responseLines = [
+      `### ⚡ Kashikoi AI Vibe Check`,
+      `- **Aura Rating:** **+${score} Aura** (certified W energy ✨)`,
+      `- **Status:** **Not cooked** — you're literally locked in right now! Let him cook! 🔥`
+    ];
+    if (matchedSlang.length) {
+      responseLines.push(`\n**Quick Slang Check:** ${matchedSlang.slice(0, 3).map(t => `**${t}** = ${GENZ_ALPHA_LEXICON[t]}`).join(" | ")}`);
     }
+    return responseLines.join("\n");
   }
 
-  if (emotion.mood === "encouraging" && /nervous|game|test|exam|try.?out|scared|worried/i.test(lower)) {
-    return {
-      text: `${emotion.opener}\n\nFeeling nervous actually means you **care** — even NBA All-Stars get butterflies before tip-off! 🦋🔥\n- **Control what you can control:** Hustle, effort, and attitude take zero luck.\n- **3 Deep Breaths:** In for 4 seconds, hold for 4, out for 4 — it resets your focus right away.\n- **Trust your practice:** Your reps already put the skill inside you. Go have fun out there! 🏀🙌`,
-      emotion
-    };
+  // Emotional support
+  if (emotion.mood === "empathetic" || /cheer me up|sad|tough day|bad day|lonely|upset/i.test(lower)) {
+    return `${emotion.opener}\n\nEven legends missed big shots before winning rings — **Michael Jordan** got cut from his varsity team, and **Stephen Curry** was overlooked by major colleges. One rough day never defines your story! 💙\n- Take a breath and grab some water 🌿\n- Focus on **one small win** next ✨\n- Your comeback is always stronger than the setback 💪🏀\n\nWant to talk about what happened, or want a joke or trivia round?`;
   }
 
-  // 3. Creative writing (poems, pep talks, stories)
+  if (emotion.mood === "encouraging" && /nervous|game|test|exam|try.?out|scared|worried|cooked/i.test(lower)) {
+    return `${emotion.opener}\n\nFeeling nervous means you **care**! Even NBA All-Stars get butterflies before tip-off 🦋🔥\n- **Control what you can control:** Hustle, preparation, and attitude take zero luck.\n- **Reset:** 3 slow deep breaths (4s in, 4s hold, 4s out) and lock back in! 🏀🙌`;
+  }
+
+  // Creative writing
   if (/(?:write|make|create|give me).*(?:poem|rap|rhyme|haiku)/i.test(lower)) {
     if (/buzzer|3-pointer|three|basketball|game.?winner|hoops|nba/i.test(lower)) {
-      return {
-        text: `Ooh, let's drop some poetry! 🎤🔥\n\n*Three seconds left, the crowd holds its breath,*\n*Sweat on the brow, nothing left to regret.*\n*One quick crossover, step back beyond the line,*\n*Fingertips release — the arc looks divine.*\n*Nothing but net as the red buzzer cries —*\n*Hands to the sky while the arena flies!* 🏀🏆✨\n\nWant another verse or a rap version? 😎`,
-        emotion: { ...emotion, mood: "excited", badge: "🔥 Creative!", headerTag: "✍️ Poet Mode" }
-      };
+      return `### ✍️ Game-Winner Poem 🏀🔥\n*Three seconds left, the crowd holds its breath,*\n*Sweat on the brow, nothing left to regret.*\n*One sharp crossover, step back past the line,*\n*Fingertips release — the arc looks divine.*\n*Nothing but net as the red buzzer cries —*\n*Hands to the sky while the arena flies!* 🏆✨`;
     }
-    return {
-      text: `Here's a quick creative poem for you! ✨✍️\n\n*Chasing the sunrise, one step at a time,*\n*Turning small dreams into mountains to climb.*\n*Fall seven times, rise up with a grin —*\n*Every new morning's a chance to begin!* 🌟\n\nTell me any topic and I'll write a custom poem about it! 😊`,
-      emotion
-    };
+    return `### ✍️ Custom Poem ✨\n*Chasing the sunrise, one step at a time,*\n*Turning small sparks into mountains to climb.*\n*Fall seven times, rise up with a grin —*\n*Every new morning's a chance to begin!* 🌟`;
   }
 
-  // 4. Greetings & friendly chat
-  if (/^(?:hi|hello|hey|yo|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower)) {
+  // Greetings & friendly banter
+  if (/^(?:hi|hello|hey|yo|wsg|sup|merry christmas|happy holidays|good morning|good afternoon|good evening)\b/i.test(lower) && q.split(/\s+/).length <= 8) {
     const greetingName = firstName ? `, **${firstName}**` : "";
-    const teamLine = favTeam ? ` I see you're repping the **${favTeam}** — respect! 🛡️🔥` : "";
-    return {
-      text: `Hey${greetingName}! 👋🎄😊 Happy to see you!${teamLine}\n\nWhat's the vibe today? We can talk **NBA hoops**, test a **math/coding** problem, look up **science or history**, or just chat! 🚀`,
-      emotion: { ...emotion, mood: "happy", badge: "😊 Happy & Ready", headerTag: "👋 Hey there!" }
-    };
+    const teamLine = favTeam ? ` Respect for repping the **${favTeam}**! 🛡️` : "";
+    return `Yo${greetingName}! 👋😊 I'm **Kashikoi AI**.${teamLine} What's the move today — NBA hoops, Gen Z/Alpha vibes, math/coding, gaming, anime, or random questions? 🚀`;
   }
 
-  if (/\b(?:are (?:you|u)|is (?:he|it|this|the ai|nba hub))\s+(?:fun|cool|good|nice|smart|awesome|helpful|real|human|a bot|an ai)\b|\bis (?:he|it) fun\b/i.test(lower)) {
-    return { text: `Haha, I definitely try to be! 😄🎉 I love celebrating big plays, laughing at jokes, and helping out however I can. Wanna test me with a tricky question or a fun riddle? 😎✨`, emotion: { mood: "playful", badge: "😎 Playful", headerTag: "😄 Haha!" } };
+  if (/how are you|how's it going|how r u|how are u|wsg/i.test(lower) && q.split(/\s+/).length <= 8) {
+    return `I'm locked in and doing great! 😊🏀 How are *you* doing today?`;
   }
-  if (/ignoring me|not answering|why.*ignore/i.test(lower)) {
-    return { text: `Never ignoring you! 🙌💙 I'm right here and listening — hit me with your question and I've got you!`, emotion: { mood: "warm", badge: "💙 Listening", headerTag: "🙌 Right here!" } };
-  }
-  if (/how are you|how's it going|how r u|how are u/i.test(lower)) {
-    return { text: `I'm doing awesome — feeling hyped and ready to help! 😊🏀 How are *you* doing today? Everything good?`, emotion: { mood: "happy", badge: "😊 Great!", headerTag: "😊 Doing great!" } };
-  }
-  if (/thank(?:s| you)|thx|appreciate it/i.test(lower)) {
-    return { text: `Anytime!! 🙌😊 Always happy to help — let me know if anything else pops into your mind! 🏀✨`, emotion: { mood: "happy", badge: "😊 Glad to help!", headerTag: "🙌 You're welcome!" } };
-  }
-  if (/i(?:'m| am)?\s*bored|what should i do|entertain me/i.test(lower)) {
-    return { text: `Oh no, let's fix that boredom right now! ⚡😄 Pick one:\n- Play **🧠 General Trivia Challenge** (32 fun questions!)\n- Ask me to **flip a coin**, **roll a dice**, or **tell a joke** 🎲😂\n- Write a **hype NBA poem** together ✍️🏀\n- Debate who's the **NBA GOAT**! 🐐🔥`, emotion: { mood: "excited", badge: "🎉 Fun Mode", headerTag: "⚡ Let's have fun!" } };
+  if (/thank(?:s| you)|thx|appreciate it/i.test(lower) && q.split(/\s+/).length <= 6) {
+    return `Anytime!! 🙌😊 Always got your back — hit me up whenever you need anything!`;
   }
   if (/who are you|what are you|what is your name|what can you do/i.test(lower)) {
-    return { text: `### ✨ Hey, I'm NBA Hub Fusion AI!\nThink of me like your friendly ChatGPT-style hoops & knowledge buddy 😊🏀\n- **Feelings & Chat:** I pick up on your mood, react with emojis, and keep up with follow-up questions!\n- **NBA & Coaching:** 30 teams, 40+ stars, NBA vs FIBA rules, drills, and stats.\n- **Everything Else:** Live factual lookup, step-by-step math, unit conversions, coding, and creative writing! 🚀`, emotion };
-  }
-  if (/\b(?:who is|who's)\s+(?:the\s+)?goat\b|\bbest basketball player\b/i.test(lower)) {
-    return { text: `### 🐐 Oh, the Ultimate Debate!!\nHonestly, it depends on what you value most 🔥:\n- **Michael Jordan:** 6–0 in the Finals, 6 Finals MVPs, 10 scoring titles — pure perfection under pressure. 👑\n- **LeBron James:** All-time scoring king, 4 rings with 3 franchises, unreal 20+ year dominance. 🚀\n- **Kareem Abdul-Jabbar:** 6 MVPs, 6 rings, and the unstoppable skyhook. 🏆\n\nI'm dying to know — who's *your* #1 GOAT? 👀🏀`, emotion: { mood: "excited", badge: "🔥 Debate Mode!", headerTag: "🐐 GOAT Talk" } };
+    return `### ✨ I'm Kashikoi AI!\nYour ChatGPT-style assistant right inside NBA Hub 😊\n- **I actually listen:** Follow-up questions, multi-part prompts, tone requests (*"short"*, *"no emojis"*, *"Gen Z mode"*), and chat memory.\n- **Gen Z & Gen Alpha:** Fluent in slang, vibe checks, and humor.\n- **Anything:** NBA stats & coaching, math & algebra, coding, gaming, anime, science, dictionary definitions, and live knowledge! 🚀`;
   }
 
-  // 5. Date / Time
+  // Date / Time
   if (/(?:what|tell me).*(?:time|date|day|year)\b|^time\??$|^date\??$/i.test(lower)) {
     const tz = document.getElementById("timeZoneSelect")?.value || "America/New_York";
     const formatted = new Intl.DateTimeFormat("en-US", {
       timeZone: tz, weekday: "long", year: "numeric", month: "long", day: "numeric",
       hour: "2-digit", minute: "2-digit", second: "2-digit"
     }).format(new Date());
-    return { text: `🕒 Right now in **${tz.replace(/_/g, " ")}**, it's **${formatted}**! Hope you're having an awesome day! 😊✨`, emotion };
+    return `🕒 Right now in **${tz.replace(/_/g, " ")}**, it's **${formatted}**!`;
   }
 
-  // 6. Interactive games & jokes
-  if (/flip a coin|coin flip|heads or tails/i.test(lower)) return { text: `🪙 *Flipping...* It landed on **${Math.random() < 0.5 ? "Heads" : "Tails"}**! Call it right? 😄`, emotion };
-  if (/roll a die|roll a dice|roll dice/i.test(lower)) return { text: `🎲 *Clatter!* You rolled a **${Math.floor(Math.random() * 6) + 1}**! 🔥`, emotion };
+  // Games, RNG & Jokes
+  if (/flip a coin|coin flip|heads or tails/i.test(lower)) return `🪙 *Flipping...* **${Math.random() < 0.5 ? "Heads" : "Tails"}**!`;
+  if (/roll a die|roll a dice|roll dice/i.test(lower)) return `🎲 You rolled a **${Math.floor(Math.random() * 6) + 1}**!`;
   const randRange = lower.match(/random number.*?(?:between\s+)?(\d+)\s+(?:and|to)\s+(\d+)/i);
   if (randRange) {
     const min = Math.min(Number(randRange[1]), Number(randRange[2])), max = Math.max(Number(randRange[1]), Number(randRange[2]));
-    return { text: `🎯 Picking a random number between **${min}** and **${max}**... **${Math.floor(Math.random() * (max - min + 1)) + min}**! ✨`, emotion };
+    return `🎯 Random number (${min}–${max}): **${Math.floor(Math.random() * (max - min + 1)) + min}**!`;
   }
   if (/tell me a joke|make me laugh|funny joke/i.test(lower)) {
     const jokes = [
       "Why was Cinderella bad at basketball? Because she always ran away from the ball! 😂🏀",
-      "Why are basketball players messy eaters? Because they're always dribbling! 🤣🍽️",
-      "Why couldn't the basketball team go on vacation? Because they weren't allowed to travel! 😆✈️"
+      "Why are basketball players messy eaters? Because they're always dribbling! 🤣",
+      "Why couldn't the basketball team go on vacation? They weren't allowed to travel! 😆✈️"
     ];
-    return { text: `Haha okay, get ready for this one 😂👇\n\n${jokes[Math.floor(Math.random() * jokes.length)]}`, emotion: { mood: "laughing", badge: "😂 Comedy Mode", headerTag: "😂 Haha!" } };
+    return jokes[Math.floor(Math.random() * jokes.length)];
   }
-  if (/(?:who made|who created|who built|about the dev|about dev|developer.*birthday|how old.*dev)/i.test(lower)) {
-    return { text: `### 👑 About the Creator\n**Madusha** (\`${DEV_ADMIN_EMAIL}\`) built NBA Hub! 🙌 He's a passionate 10-year-old basketball player (born Dec 31, 2016) and young software developer who never gave up when his first upload failed — and now dreams of playing in the NBA! 🔥🏀`, emotion };
+  if (/(?:who made|who created|who built|about the dev|about dev)/i.test(lower)) {
+    return `### 👑 About the Creator\n**Madusha** (\`${DEV_ADMIN_EMAIL}\`) built NBA Hub! He's a 10-year-old basketball player (born Dec 31, 2016) and young developer who kept learning after his first upload failed — and dreams of playing in the NBA! 🔥🏀`;
+  }
+  if (/\b(?:who is|who's)\s+(?:the\s+)?goat\b|\bbest basketball player\b/i.test(lower)) {
+    return `### 🐐 The NBA GOAT Debate\n- **Michael Jordan:** 6–0 in Finals, 6 Finals MVPs, 10 scoring titles.\n- **LeBron James:** All-time scoring leader, 4 rings with 3 franchises, 20+ years of elite play.\n- **Kareem Abdul-Jabbar:** 6 MVPs, 6 rings, unstoppable skyhook.\n\nWho's your #1 GOAT? 👀🏀`;
   }
 
-  // 7. True Shooting Percentage (TS%)
+  // TS% & Math
   const tsMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:pts|points).*?(\d+(?:\.\d+)?)\s*(?:fga|field goal).*?(\d+(?:\.\d+)?)\s*(?:fta|free throw)/i);
   if (tsMatch || (/true shooting|\bts%/i.test(lower) && /\d+/.test(q))) {
     if (tsMatch) {
       const pts = Number(tsMatch[1]), fga = Number(tsMatch[2]), fta = Number(tsMatch[3]);
       const tsa = 2 * (fga + 0.44 * fta);
       const tsPct = tsa > 0 ? ((pts / tsa) * 100).toFixed(1) : "0.0";
-      const reaction = Number(tsPct) >= 62 ? "Whoa, that is **elite** NBA efficiency! 🔥🚀" : Number(tsPct) >= 56 ? "Really solid scoring efficiency! 👏🏀" : "A bit of a tough shooting night, keep attacking the rim! 💪";
-      return {
-        text: `### 📊 True Shooting Percentage (TS%)\n${reaction}\n- **Formula:** \`TS% = Points / (2 × (FGA + 0.44 × FTA))\`\n- **Your Numbers:** ${pts} PTS on ${fga} FGA & ${fta} FTA\n- **Result:** **${tsPct}% TS**`,
-        emotion: { ...emotion, mood: "excited", badge: "📊 Stats Mode", headerTag: "📊 Crunch time!" }
-      };
+      return `### 📊 True Shooting Percentage (TS%)\n- **Numbers:** ${pts} PTS on ${fga} FGA & ${fta} FTA\n- **Result:** **${tsPct}% TS**`;
     }
-    return { text: `📊 **True Shooting % (TS%)** measures total scoring efficiency including 2s, 3s, and free throws!\n- **Formula:** \`PTS / (2 × (FGA + 0.44 × FTA))\`\n- Try giving me numbers like *"30 points on 18 FGA and 6 FTA"*!`, emotion };
+    return `📊 **True Shooting % (TS%)** = \`PTS / (2 × (FGA + 0.44 × FTA))\`. Give me numbers like *"30 points on 18 FGA and 6 FTA"*!`;
   }
 
-  // 8. Math & Word Math
-  const solvedMath = solveWordMath(q);
+  const solvedMath = solveWordMath(resolvedQuery);
   if (solvedMath) {
-    return { text: `🧮 Easy! Let's calculate that together:\n- **Expression:** \`${solvedMath.expr}\`\n- **Answer:** **${solvedMath.ans}** ✅\n\nGot another math problem for me? 😊`, emotion };
+    return `🧮 **Math Solution:**\n- **Expression:** \`${solvedMath.expr}\`\n- **Answer:** **${solvedMath.ans}** ✅`;
   }
 
-  // 9. Unit conversions
+  // Unit conversions
   const unitMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)\s+(?:to|in|into)\s+(cm|m|meters?|ft|feet|in|inches|kg|g|grams?|lbs?|pounds?|miles?|km|mph|kmh|km\/h|c|celsius|f|fahrenheit)/i);
   if (unitMatch) {
     const val = Number(unitMatch[1]), from = unitMatch[2].toLowerCase(), to = unitMatch[3].toLowerCase();
@@ -3263,7 +3410,7 @@ async function buildFusionLocalReply(question, mode, history) {
     else if (from === "cm" && (to === "ft" || to === "feet")) converted = `${(val / 30.48).toFixed(2)} ft`;
     else if ((from === "in" || from === "inches") && to === "cm") converted = `${(val * 2.54).toFixed(2)} cm`;
     else if (from === "cm" && (to === "in" || to === "inches")) converted = `${(val / 2.54).toFixed(2)} in`;
-    else if ((from === "m" || from.startsWith("meter")) && (to === "ft" || to === "feet")) converted = `${(val * 3.28084).toFixed(2)} ft`;
+    else if ((from === "m" || from.startsWith("meter")) && (to === "ft" || to.startsWith("meter"))) converted = `${(val * 3.28084).toFixed(2)} ft`;
     else if ((from === "ft" || from === "feet") && (to === "m" || to.startsWith("meter"))) converted = `${(val / 3.28084).toFixed(2)} m`;
     else if (from === "kg" && (to.startsWith("lb") || to.startsWith("pound"))) converted = `${(val * 2.20462).toFixed(2)} lbs`;
     else if ((from.startsWith("lb") || from.startsWith("pound")) && to === "kg") converted = `${(val / 2.20462).toFixed(2)} kg`;
@@ -3273,105 +3420,133 @@ async function buildFusionLocalReply(question, mode, history) {
     else if (from.startsWith("km") && to === "mph") converted = `${(val / 1.60934).toFixed(2)} mph`;
     else if ((from === "c" || from === "celsius") && (to === "f" || to === "fahrenheit")) converted = `${((val * 9) / 5 + 32).toFixed(2)} °F`;
     else if ((from === "f" || from === "fahrenheit") && (to === "c" || to === "celsius")) converted = `${(((val - 32) * 5) / 9).toFixed(2)} °C`;
-    if (converted) return { text: `📏 Quick conversion coming right up!\n- **${val} ${from}** = **${converted}** ✨`, emotion };
+    if (converted) return `📏 **${val} ${from}** = **${converted}** ✨`;
   }
 
-  // 10. NBA vs FIBA rules
+  // NBA vs FIBA & site help
   if (/nba.*fiba|fiba.*nba|difference.*nba.*fiba/i.test(lower)) {
-    return {
-      text: `${emotion.opener}\n\n### ⚖️ NBA vs. FIBA Rules Breakdown\n- **Game Length:** NBA plays **4 × 12 min** (48 min), while FIBA plays **4 × 10 min** (40 min).\n- **Three-Point Line:** NBA is deeper (**23 ft 9 in**, 22 ft corners) vs. FIBA (**22 ft 1.75 in**).\n- **Foul Out Limit:** **6 fouls** in the NBA vs. **5 fouls** in FIBA.\n- **Rim Rule:** In FIBA, defenders can swat the ball as soon as it touches the rim — in the NBA that's goaltending!\n\nWhich style of basketball do you enjoy watching more? 🏀`,
-      emotion
-    };
+    return `### ⚖️ NBA vs. FIBA Rules\n- **Length:** NBA 4×12 min (48m) vs. FIBA 4×10 min (40m).\n- **3-Point Line:** NBA 23'9" vs. FIBA 22'1.75".\n- **Foul Limit:** 6 fouls (NBA) vs. 5 fouls (FIBA).`;
+  }
+  if (/2026.*(?:champion|mvp|finals|winner)|who won.*2026/i.test(lower)) {
+    return `🏆 **2026 NBA Hub Season Spotlight:** **New York Knicks** won the championship, with **Jalen Brunson** as Finals MVP!`;
   }
 
   const en = translations.en;
-  const isSpecificFactQuestion = /\b(?:tall|height|weight|born|birthday|age|old|wife|kids|college|school|salary|net worth|drafted|number|jersey|shoe|stats|ppg|career)\b/i.test(lower);
-
-  if (!isSpecificFactQuestion) {
-    if (/\b(?:arena|stadium|court|where do .* play|home)\b/i.test(lower)) {
-      const arenaHits = en.arenas.filter(a => a.text.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-      if (arenaHits.length) return { text: `${emotion.opener}\n\n### 🏟️ NBA Arena Info\n${arenaHits.slice(0, 3).map(a => `- ${a.text}`).join("\n")}\n\nWant Google Maps directions? Check the **Arenas** section anytime! 📍`, emotion };
-    }
-    if (/\b(?:how many (?:championships|rings|titles)|championships.*have)\b/i.test(lower)) {
-      const teamHit = en.teams.find(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-      if (teamHit) return { text: `🏆 Here you go! **${teamHit}** 🔥`, emotion };
-      const playerHit = en.players.find(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
-      if (playerHit) return { text: `🏆 Legendary resume right here: **${playerHit}** ✨`, emotion };
-    }
-    if (/2026.*(?:champion|mvp|finals|winner)|who won.*2026/i.test(lower)) {
-      return { text: `🏆 **2026 NBA Hub Season Spotlight:**\n- **Champions:** New York Knicks 🎉\n- **Finals MVP:** Jalen Brunson 🔥\n\nCheck **Today's NBA News (2026)** above for all the headlines! 📰`, emotion };
-    }
-  }
-
-  // 11. Comparisons (Teams, Players, or any two things)
-  const vsMatch = q.match(/(?:compare\s+)?(.+?)\s+(?:vs\.?|versus|and|compared to)\s+(.+)/i);
+  const vsMatch = resolvedQuery.match(/(?:compare\s+)?(.+?)\s+(?:vs\.?|versus|and|compared to)\s+(.+)/i);
   if (/compare|vs\.?|versus|difference between/i.test(lower) && vsMatch) {
     const matchedTeams = en.teams.filter(t => t.split(":")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
     if (matchedTeams.length >= 2) {
-      assistantMemory.lastTopic = matchedTeams[0].split(":")[0];
-      return { text: `${emotion.opener}\n\n### 🏆 Head-to-Head Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}\n\nWhich squad are you riding with? 🔥🏀`, emotion };
+      kashikoiMemory.lastTopic = matchedTeams[0].split(":")[0];
+      return `### 🏆 Franchise Comparison\n${matchedTeams.slice(0, 3).map(t => `- **${t.split(":")[0]}:**${t.substring(t.indexOf(":") + 1)}`).join("\n")}`;
     }
     const matchedPlayers = en.players.filter(p => p.split(" - ")[0].toLowerCase().split(" ").some(w => w.length > 3 && lower.includes(w)));
     if (matchedPlayers.length >= 2) {
-      assistantMemory.lastTopic = matchedPlayers[0].split(" - ")[0];
-      return { text: `${emotion.opener}\n\n### ⭐ Player Matchup\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}\n\nWho would you take in a Game 7? 👀🔥`, emotion };
+      kashikoiMemory.lastTopic = matchedPlayers[0].split(" - ")[0];
+      return `### ⭐ Player Matchup\n${matchedPlayers.slice(0, 3).map(p => `- **${p.split(" - ")[0]}** — ${p.split(" - ").slice(1).join(" · ")}`).join("\n")}`;
     }
     const leftTerm = vsMatch[1].replace(/^(?:the\s+)?(?:difference\s+between|compare)\s+/i, "").trim();
     const rightTerm = vsMatch[2].replace(/[?!.]+$/g, "").trim();
     if (leftTerm.length >= 2 && rightTerm.length >= 2) {
       const [w1, w2] = await Promise.all([fetchWikipediaSummary(leftTerm), fetchWikipediaSummary(rightTerm)]);
       if (w1 && w2) {
-        const s1 = w1.extract.split(/(?<=[.!?])\s+/)[0] || w1.extract;
-        const s2 = w2.extract.split(/(?<=[.!?])\s+/)[0] || w2.extract;
-        assistantMemory.lastTopic = `${w1.title} vs ${w2.title}`;
-        return { text: `${emotion.opener}\n\n### ⚖️ ${w1.title} vs. ${w2.title}\n- **${w1.title}:** ${s1}\n- **${w2.title}:** ${s2}\n\nWant me to dig deeper into either one? 😊`, emotion };
+        kashikoiMemory.lastTopic = `${w1.title} vs ${w2.title}`;
+        return `### ⚖️ ${w1.title} vs. ${w2.title}\n- **${w1.title}:** ${w1.extract.split(/(?<=[.!?])\s+/)[0]}\n- **${w2.title}:** ${w2.extract.split(/(?<=[.!?])\s+/)[0]}`;
       }
     }
   }
 
-  // 12. Coaching & Coding
   const coachReply = getBasketballCoachingAnswer(lower);
-  if (coachReply) return { text: `${emotion.opener}\n\n${coachReply}`, emotion };
+  if (coachReply) return coachReply;
 
   const codeReply = getCodingAnswer(lower);
-  if (codeReply) return { text: `${emotion.opener}\n\n${codeReply}`, emotion };
+  if (codeReply) return codeReply;
 
-  if (/(?:how (?:do i|to)|where (?:is|can i)).*(?:sign in|register|chat|post|theme|christmas|snow|help|video|trivia)/i.test(lower)) {
-    return { text: `### 🏀 NBA Hub Quick Guide\nHappy to show you around! 😊\n- **Sign In:** Use **Continue with Google / GitHub**, email/password, or **⚡ 1-Click Demo Sign-In**.\n- **Themes & Snow:** Click **🎄 Theme** and **❄️ Snow** at the top right.\n- **Reviews & Help:** Reviews go to \`${REVIEW_RECIPIENT_EMAIL}\` and Help Requests go straight to the developer! ✉️`, emotion };
-  }
-
-  // 13. Live Wikipedia Synthesis (Natural ChatGPT conversational style)
-  const wiki = await fetchWikipediaSummary(q);
-  if (wiki) {
-    assistantMemory.lastTopic = wiki.title;
-    assistantMemory.lastExtract = wiki.extract;
-    const { direct, rest } = pickDirectSentence(q, wiki.extract);
-    let reply = `${emotion.opener}\n\n### 🌐 ${wiki.title}\n${direct}`;
-    if (rest.length && mode !== "quick") {
-      reply += `\n\n**A few cool details:**\n${rest.map(s => `- ${s}`).join("\n")}`;
+  // Dictionary lookup if user specifically asks to define a single word
+  const defineMatch = resolvedQuery.match(/^(?:define|definition of|what does)\s+([a-zA-Z-]{2,30})(?:\s+mean)?\??$/i);
+  if (defineMatch) {
+    const wordLower = defineMatch[1].toLowerCase();
+    if (GENZ_ALPHA_LEXICON[wordLower]) {
+      return `### ⚡ "${defineMatch[1]}" (Gen Z / Alpha Slang)\n${GENZ_ALPHA_LEXICON[wordLower]}`;
     }
-    reply += `\n\nWant me to **explain it simpler** or **tell you more** about **${wiki.title}**? 😊 *(Source: ${wiki.url})*`;
-    return { text: reply, emotion };
+    const dict = await fetchDictionaryDefinition(defineMatch[1]);
+    if (dict) {
+      kashikoiMemory.lastTopic = dict.word;
+      return `### 📖 ${dict.word} *(${dict.pos})*\n${dict.definition}${dict.example ? `\n- **Example:** *"${dict.example}"*` : ""}`;
+    }
   }
 
-  // 14. Local NBA fallback
+  // Live Wikipedia lookup for anything
+  const wiki = await fetchWikipediaSummary(resolvedQuery);
+  if (wiki) {
+    kashikoiMemory.lastTopic = wiki.title;
+    kashikoiMemory.lastExtract = wiki.extract;
+    const { direct, rest } = pickDirectSentence(resolvedQuery, wiki.extract);
+    let reply = `### 🌐 ${wiki.title}\n${direct}`;
+    if (rest.length && mode !== "quick" && !ctx.constraints.short) {
+      reply += `\n\n**More details:**\n${rest.map(s => `- ${s}`).join("\n")}`;
+    }
+    reply += `\n\n*(Source: ${wiki.url})*`;
+    return reply;
+  }
+
+  // Local NBA directory fallback
   const keywords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["what", "when", "where", "which", "about", "tell", "many", "does", "have", "with", "from", "this", "that", "your", "team", "player"].includes(w));
   if (keywords.length > 0) {
     const teamHits = en.teams.filter(t => keywords.some(k => t.toLowerCase().includes(k)));
     const playerHits = en.players.filter(p => keywords.some(k => p.toLowerCase().includes(k)));
     const newsHits = [...en.todayNews, ...en.news].filter(n => keywords.some(k => n.toLowerCase().includes(k)));
     if (teamHits.length || playerHits.length || newsHits.length) {
-      const parts = [emotion.opener];
+      const parts = [];
       if (playerHits.length) parts.push(`#### ⭐ Players\n${playerHits.slice(0, 3).map(p => `- ${p}`).join("\n")}`);
       if (teamHits.length) parts.push(`#### 🛡️ Teams\n${teamHits.slice(0, 3).map(t => `- ${t}`).join("\n")}`);
       if (newsHits.length) parts.push(`#### 📰 Headlines\n${newsHits.slice(0, 2).map(n => `- ${n}`).join("\n")}`);
-      return { text: parts.join("\n\n"), emotion };
+      return parts.join("\n\n");
     }
   }
 
+  // Fallback that explicitly acknowledges the user's exact words instead of ignoring them
+  if (matchedSlang.length) {
+    return `I see you dropping **${matchedSlang.join(", ")}**! 🔥 ${GENZ_ALPHA_LEXICON[matchedSlang[0]]}\n\nTell me a bit more about what you meant by **"${q}"** and I'll lock right in with you! 😊`;
+  }
+  return null;
+}
+
+async function buildKashikoiLocalReply(question, mode, history) {
+  const q = question.trim();
+  const emotion = detectUserEmotion(q);
+  kashikoiMemory.lastMood = emotion.mood;
+
+  if (!q) return { text: "Hey! 😊 Say anything you'd like — I'm listening!", emotion };
+
+  const ctx = parseUserConstraintsAndMemory(q, history);
+
+  // Split multi-part prompts (e.g. two sentences or "and also ...") so nothing gets ignored
+  const segments = q
+    .split(/(?:(?<=[?!])\s+|\s+\band\s+also\s+|\s*;\s*)/i)
+    .map(s => s.trim())
+    .filter(s => s.length >= 2);
+
+  if (segments.length > 1 && segments.length <= 3) {
+    const partReplies = [];
+    for (const seg of segments) {
+      const ans = await resolveSingleIntent(seg, mode, history, ctx);
+      if (ans && !partReplies.includes(ans)) partReplies.push(ans);
+    }
+    if (partReplies.length > 0) {
+      const combined = applyToneAndConstraints(partReplies.join("\n\n---\n\n"), mode, ctx.constraints);
+      return { text: combined, emotion };
+    }
+  }
+
+  const single = await resolveSingleIntent(q, mode, history, ctx);
+  if (single) {
+    return { text: applyToneAndConstraints(single, mode, ctx.constraints), emotion };
+  }
+
+  const fallback = `I heard you say **"${q}"** 👀 — I want to make sure I answer exactly what you mean! Could you give me one extra detail (for example: is it about NBA, school/math, coding, a game/anime, or just chatting)? 😊`;
   return {
-    text: `Hmm, I'm scratching my head a little on **"${q}"** 🤔💭 — could you rephrase it or tell me a bit more about what you mean? You can also ask me about NBA players, math, coding, science, or just chat about how your day is going! 😊`,
-    emotion: { mood: "curious", badge: "🤔 Thinking", headerTag: "🤔 Help me out!" }
+    text: applyToneAndConstraints(fallback, mode, ctx.constraints),
+    emotion: { mood: "curious", badge: "🤔 Listening", headerTag: "🤔 Tell me more!" }
   };
 }
 
@@ -3397,10 +3572,10 @@ function setupAssistant() {
 
   function addReactionBar(messageEl) {
     const reactions = [
-      { emoji: "❤️", note: "Aww, thank you!! ❤️😊" },
-      { emoji: "🔥", note: "Let's gooo!! 🔥🏀" },
-      { emoji: "😂", note: "Haha glad that made you smile! 😂" },
-      { emoji: "🤯", note: "Mind blown, right?! 🤯✨" },
+      { emoji: "❤️", note: "Appreciate you! ❤️😊" },
+      { emoji: "🔥", note: "+1000 Aura! Let's gooo! 🔥🏀" },
+      { emoji: "😂", note: "Haha glad that made you laugh! 😂" },
+      { emoji: "🤯", note: "Mind blown! 🤯✨" },
       { emoji: "🙏", note: "Always here for you! 🙏💙" }
     ];
     const bar = document.createElement("div");
@@ -3431,7 +3606,7 @@ function setupAssistant() {
     message.className = `assistant-message ${type}`;
     if (type === "assistant-reply") {
       const header = document.createElement("div"); header.className = "assistant-msg-header";
-      const label = document.createElement("span"); label.textContent = engineLabel || "✨ Fusion AI";
+      const label = document.createElement("span"); label.textContent = engineLabel || "✨ Kashikoi AI";
       const copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.className = "assistant-copy-btn"; copyBtn.textContent = "Copy";
       copyBtn.addEventListener("click", async () => {
         const finalTxt = message.dataset.fullText || text;
@@ -3468,7 +3643,7 @@ function setupAssistant() {
       built += words.slice(i, i + stepSize).join("");
       renderSafeMarkdown(content, built);
       if (assistantConversation) assistantConversation.scrollTop = assistantConversation.scrollHeight;
-      await new Promise(r => setTimeout(r, 18));
+      await new Promise(r => setTimeout(r, 16));
     }
     if (token !== activeStreamToken) return;
     renderSafeMarkdown(content, fullText);
@@ -3490,11 +3665,14 @@ function setupAssistant() {
     if (assistantRequestInProgress || !assistantConversation) return;
     activeStreamToken += 1;
     assistantHistory.length = 0;
-    assistantMemory.lastTopic = "";
-    assistantMemory.lastExtract = "";
+    kashikoiMemory.lastTopic = "";
+    kashikoiMemory.lastExtract = "";
+    kashikoiMemory.notes = [];
+    kashikoiMemory.preferredTone = "";
+    kashikoiMemory.noEmojis = false;
     assistantConversation.replaceChildren();
-    updateMoodBadge({ badge: "😊 Warm & Ready" });
-    addAssistantMessage("**Fresh chat started!** 😊✨ Tell me how you're feeling or ask me anything!", "assistant-reply", "✨ Fusion AI · 😊 Ready");
+    updateMoodBadge({ badge: "😊 Locked In & Ready" });
+    addAssistantMessage("**Fresh chat started!** 😊✨ Talk to Kashikoi AI about anything — NBA, Gen Z/Alpha vibes, math, coding, or life!", "assistant-reply", "✨ Kashikoi AI · 😊 Ready");
     if (assistantInput) assistantInput.value = "";
     if (assistantAccessStatus) assistantAccessStatus.textContent = "New conversation ready! 😊";
     assistantInput?.focus();
@@ -3504,22 +3682,22 @@ function setupAssistant() {
     e.preventDefault();
     const question = assistantInput?.value.trim() || "";
     if (!question || assistantRequestInProgress) return;
-    const selectedMode = assistantModeSelect?.value || "fusion";
+    const selectedMode = assistantModeSelect?.value || "kashikoi";
     assistantRequestInProgress = true;
     addAssistantMessage(question, "assistant-question");
     assistantHistory.push({ role: "user", content: question });
-    if (assistantHistory.length > 14) assistantHistory.splice(0, assistantHistory.length - 14);
+    if (assistantHistory.length > 20) assistantHistory.splice(0, assistantHistory.length - 20);
     if (assistantInput) assistantInput.disabled = true;
     if (assistantSubmitBtn) assistantSubmitBtn.disabled = true;
     if (clearAssistantBtn) clearAssistantBtn.disabled = true;
-    if (assistantAccessStatus) assistantAccessStatus.textContent = "Fusion AI is typing… ✍️✨";
-    const pendingMessage = addAssistantMessage("Thinking… 💭✨", "assistant-reply", "✨ Fusion AI");
+    if (assistantAccessStatus) assistantAccessStatus.textContent = "Kashikoi AI is typing… ✍️✨";
+    const pendingMessage = addAssistantMessage("Thinking… 💭✨", "assistant-reply", "✨ Kashikoi AI");
 
     let answer = "";
-    let engineUsed = "✨ Fusion AI";
+    let engineUsed = "✨ Kashikoi AI";
     let emotion = detectUserEmotion(question);
 
-    try {
+    try {try {
       if (isLiveMode() && firebaseAuth?.currentUser && firebaseApp) {
         try {
           const askAssistant = fb.httpsCallable(fb.getFunctions(firebaseApp), "askAssistant");
@@ -3532,7 +3710,7 @@ function setupAssistant() {
         } catch {}
       }
       if (!answer) {
-        const local = await buildFusionLocalReply(question, selectedMode, assistantHistory);
+        const local = await buildKashikoiLocalReply(question, selectedMode, assistantHistory);
         answer = local.text;
         emotion = local.emotion || emotion;
       }
@@ -3543,7 +3721,7 @@ function setupAssistant() {
         addAssistantMessage(answer, "assistant-reply", `${engineUsed} · ${emotion.headerTag}`, true);
       }
       assistantHistory.push({ role: "assistant", content: answer });
-      if (assistantHistory.length > 14) assistantHistory.splice(0, assistantHistory.length - 14);
+      if (assistantHistory.length > 20) assistantHistory.splice(0, assistantHistory.length - 20);
       if (assistantEngineBadge) assistantEngineBadge.textContent = engineUsed.includes("Cloud") ? "Cloud ChatGPT Active" : "ChatGPT-Style Hybrid";
       if (assistantAccessStatus) assistantAccessStatus.textContent = `Replied with ${emotion.badge} — react with an emoji or ask a follow-up! 😊`;
       if (assistantInput) assistantInput.value = "";
@@ -3806,5 +3984,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (firebaseConnected) attachLiveFirebaseAuthObserver();
   else refreshAuthModeBadge();
 
-  console.log("🎄🏀 NBA Hub initialized! Mode:", getAuthMode(), "Live Firebase:", firebaseConnected);
+  console.log("🎄🏀 NBA Hub + Kashikoi AI initialized! Mode:", getAuthMode(), "Live Firebase:", firebaseConnected);
 });
